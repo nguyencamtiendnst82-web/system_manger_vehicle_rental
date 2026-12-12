@@ -77,29 +77,54 @@ function bufferedRange(from, to) {
 // =====================================================
 // PHẦN 1: NGHIỆP VỤ
 // =====================================================
+const VEHICLE_STATUSES = ["SAN_SANG", "DANG_THUE", "DANG_BAO_TRI", "NGUNG_HOAT_DONG"];
 
 // ----- 1.1 Xe -----
 
-// Tìm các xe có thể thuê trong khoảng thời gian (không bảo trì/ngừng hoạt động
-// và không trùng lịch, tính cả thời gian đệm). Có thể lọc thêm theo loại xe (maLoaiXe).
-// Chức năng: tìm xe còn trống | Dùng khi: khách chọn ngày thuê và loại xe.
-export async function findAvailableVehicles(rentDate, returnDate, maLoaiXe) {
-  const { from, to } = parseRange(rentDate, returnDate);
-  const busyContracts = await prisma.hop_dong.findMany({
-    where: {
-      trangThai: { in: ACTIVE_CONTRACT_STATUSES },
-      ...bufferedRange(from, to),
-    },
-    select: { maXe: true },
-  });
-  const busyVehicleIds = busyContracts.map((c) => c.maXe);
-  return prisma.xe.findMany({
-    where: {
-      trangThai: { in: ["SAN_SANG", "DANG_THUE"] },
-      maXe: { notIn: busyVehicleIds },
-      ...(maLoaiXe != null ? { maLoaiXe } : {}),
-    },
-    include: { loai_xe: true },
+// Nhập xe mới: trạng thái luôn là SAN_SANG
+// Chức năng: nhập xe | Dùng khi: công ty mua thêm xe.
+export async function addVehicle({ maLoaiXe, bienSoXe, mauXe, soKmDaChay = 0, soCho }) {
+  const plate = String(bienSoXe ?? "").trim().toUpperCase();
+  if (!plate) throw new Error("Biển số xe không được để trống");
+  if (!Number.isInteger(soCho) || soCho <= 0) throw new Error("Số chỗ phải là số nguyên dương");
+  if (!Number.isInteger(soKmDaChay) || soKmDaChay < 0) throw new Error("Số km đã chạy không hợp lệ");
+
+  const loaiXe = await prisma.loai_xe.findUnique({ where: { maLoaiXe } });
+  if (!loaiXe) throw new Error("Loại xe không tồn tại");
+
+  try {
+    return await prisma.xe.create({
+      data: { maLoaiXe, bienSoXe: plate, mauXe, soKmDaChay, soCho, trangThai: "SAN_SANG" },
+      include: { loai_xe: true },
+    });
+  } catch (err) {
+    if (err.code === "P2002") throw new Error("Biển số xe đã tồn tại");
+    throw err;
+  }
+}
+
+// Đổi trạng thái xe thủ công: chỉ SAN_SANG <-> NGUNG_HOAT_DONG
+// DANG_THUE do module Đặt hàng/Giao hàng cập nhật; DANG_BAO_TRI đi qua startMaintenance.
+// Chức năng: cập nhật trạng thái xe | Dùng khi: ngừng khai thác hoặc đưa xe hoạt động lại.
+export async function changeVehicleStatus(maXe, trangThai) {
+  if (!VEHICLE_STATUSES.includes(trangThai)) throw new Error("Trạng thái xe không hợp lệ");
+  return prisma.$transaction(async (tx) => {
+    await lockVehicle(tx, maXe);
+    const vehicle = await getVehicleOrThrow(tx, maXe);
+    if (vehicle.trangThai === "DANG_THUE") {
+      throw new Error("Xe đang được thuê, không thể đổi trạng thái");
+    }
+    if (vehicle.trangThai === "DANG_BAO_TRI") {
+      throw new Error("Xe đang bảo trì, hãy hoàn thành phiếu bảo trì trước");
+    }
+    if (trangThai === "DANG_THUE") {
+      throw new Error("Trạng thái DANG_THUE do module Đặt hàng/Giao hàng cập nhật");
+    }
+    if (trangThai === "DANG_BAO_TRI") {
+      throw new Error("Hãy dùng startMaintenance để đưa xe vào bảo trì");
+    }
+    if (vehicle.trangThai === trangThai) throw new Error("Xe đã ở trạng thái này");
+    return tx.xe.update({ where: { maXe }, data: { trangThai } });
   });
 }
 
