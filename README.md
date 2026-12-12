@@ -1,8 +1,30 @@
 # Hệ Thống Quản Lý Cho Thuê Xe (Vehicle Rental Management)
 
+## Giao diện admin
+
+Giao diện quản lý xe, danh mục, hãng, tiện ích, hồ sơ khách hàng và nhân
+viên, bãi xe, lịch sử xe, mã giảm giá và báo cáo lịch sử. Dùng cơ sở
+dữ liệu MySQL/MariaDB đã cấu hình qua `DATABASE_URL`.
+
+```cmd
+npx prisma migrate deploy
+npm run generate
+npm run admin
+```
+
+Mở **http://127.0.0.1:3000**. Có thể đổi cổng bằng `ADMIN_PORT`.
+Máy chủ chỉ lắng nghe trên máy cục bộ vì giao diện không có đăng nhập
+hay phân quyền. Ảnh xe và ảnh giấy tờ được lưu bằng đường dẫn HTTP(S).
+Hồ sơ đăng kiểm, bảo dưỡng và sửa chữa chỉ ghi lại sự kiện đã hoàn tất.
+Mã giảm giá lưu phần trăm, thời gian hiệu lực và loại xe áp dụng.
+Báo cáo dùng giao dịch đã ghi nhận, tổng hợp theo múi giờ Việt Nam.
+
+Nếu cơ sở dữ liệu đã được tạo từ `cauLenhSQL.txt`, xem lưu ý về lịch sử
+migration ở mục cài đặt bên dưới trước khi chạy `migrate deploy`.
+
 Dự án quản lý cho thuê xe được xây dựng bằng **Node.js** (ES Modules), kết nối **MySQL/MariaDB** qua **Prisma ORM 7**. Mã nguồn hiện gồm các module CRUD, nghiệp vụ cho thuê xe, chương trình demo chạy trên terminal và bộ kiểm thử tự động.
 
-> **Phạm vi hiện tại:** đây là dự án Node.js chạy bằng dòng lệnh; chưa có giao diện web, API HTTP hay phân quyền người dùng.
+> **Phạm vi hiện tại:** dự án có giao diện admin web cục bộ và chương trình demo dòng lệnh. Các mục nghiệp vụ bên dưới mô tả module hiện có trong mã nguồn. Giao diện admin chỉ cung cấp các chức năng quản lý và báo cáo lịch sử.
 
 ---
 
@@ -35,7 +57,7 @@ Các chức năng đã triển khai hỗ trợ những phần chính của quy t
 - **Ngôn ngữ & Nền tảng:** Node.js (hỗ trợ chuẩn `import / export` - ES Modules).
 - **Cơ sở dữ liệu:** MySQL / MariaDB (Port mặc định: `3306`).
 - **ORM (Object Relational Mapping):** Prisma ORM 7 (`@prisma/client`, `@prisma/adapter-mariadb`).
-- **Kiểm thử tự động (Unit Test):** Jest (sử dụng kỹ thuật Mock, kiểm thử độc lập không cần MySQL thật).
+- **Kiểm thử tự động (Unit Test):** Jest kiểm tra điều kiện an toàn trước khi seed database test.
 - **Thư viện hỗ trợ:** `dotenv` (quản lý biến môi trường).
 
 ---
@@ -81,12 +103,8 @@ cong_nghe_phan_mem/
     │   ├── baoTri.js     # Thao tác bảng bảo trì
     │   └── tinhTrangTraXe.js # Thao tác bảng tình trạng trả xe
     │
-    └── tests/            # Bộ kiểm thử tự động
-        ├── chucnang.test.js # 97 test nghiệp vụ & thống kê (Jest Mock)
-        ├── crud.test.js     # 23 test tầng CRUD (Jest Mock)
-        ├── testDatabaseSafety.test.js # 10 test kiểm tra an toàn database
-        └── integration/
-            └── chucnang.integration.js # 26 test tích hợp (node:test)
+    └── tests/            # Kiểm thử an toàn database
+        └── testDatabaseSafety.test.js # 10 ca (Jest)
 ```
 
 Thư mục `generated/` được Prisma tạo ra khi chạy `npx prisma generate`; không cần tự tạo hoặc chỉnh sửa thủ công.
@@ -181,8 +199,7 @@ Demo hiển thị xe sẵn sàng, tìm khách hàng, chi tiết hợp đồng/th
 | Kiểm tra kết nối database | `node src/db.js` |
 | Chạy demo terminal | `npm run demo` |
 | Chạy unit test | `npm test` |
-| Chạy unit test và tạo báo cáo coverage | `npm run test:coverage` |
-| Chạy test tích hợp trên database test riêng | `npm run test:integration` |
+| Chạy unit test và tạo báo cáo coverage | `npm run test:cov` |
 
 ---
 
@@ -225,96 +242,16 @@ flowchart LR
 
 ## 🧪 Bộ Kiểm Thử Tự Động (Unit Test)
 
-Dự án có bộ Unit Test viết bằng **Jest**, sử dụng kỹ thuật **Mock Prisma** (kiểm thử hoàn toàn tách biệt, không phụ thuộc và không làm thay đổi dữ liệu trong MySQL thật).
+Bộ Jest hiện có 10 ca trong `src/tests/testDatabaseSafety.test.js`. Các ca kiểm tra cấu hình URL, xác nhận cho phép xóa, tên database test và cách nhận diện khi URL test trỏ về database ứng dụng. Bộ test chạy độc lập với MySQL.
 
-### 1. Unit test (Jest + Mock Prisma, không cần MySQL)
 ```cmd
 npm test
-```
-*   `src/tests/chucnang.test.js`: **97** ca cho nghiệp vụ và thống kê.
-*   `src/tests/crud.test.js`: **23** ca cho tầng CRUD của 9 bảng.
-*   `src/tests/testDatabaseSafety.test.js`: **10** ca kiểm tra rào an toàn trước thao tác xóa dữ liệu.
-*   Tổng unit test hiện tại: **130** ca.
-*   **Bao phủ:** kiểm tra hợp lệ dữ liệu, ràng buộc trạng thái, giao dịch và cập nhật liên bảng, phí trả trễ, hoàn tiền, thời gian đệm, đổi xe, cảnh báo xe trả trễ, các hàm lọc/tìm kiếm của CRUD.
-*   Vì chạy trên mock nên **không bắt được** lỗi SQL thật hay tranh chấp dữ liệu thật; việc khóa dòng chỉ được kiểm tra là *có gọi*. Phần đó do test tích hợp bên dưới đảm nhận.
-
-### 2. Test tích hợp trên MySQL thật (`node:test`, 26 ca)
-Kiểm tra những thứ mock không làm được: nhiều người đặt cùng một xe / thanh toán cùng lúc, ràng buộc CHECK/UNIQUE/RESTRICT của DB, vòng đời hợp đồng end-to-end, và **tính nhất quán của dữ liệu mẫu** (`prisma/seed.js`).
-
-> ⚠️ File này **xóa sạch dữ liệu 9 bảng** trong database kiểm thử. Bắt buộc dùng database riêng có token `test` trong tên; nếu không, test sẽ dừng ngay.
-> Cần đặt `ALLOW_DESTRUCTIVE_TEST_DB=YES`; test cũng từ chối nếu `TEST_DATABASE_URL` trỏ cùng host, port và database với `DATABASE_URL`.
-
-Tạo database test riêng (không dùng database có dữ liệu cần giữ) bằng MySQL Workbench hoặc CMD:
-```cmd
-mysql -u root -p -e "CREATE DATABASE manager_vehicle_rent_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+npm run test:cov
 ```
 
-Mở **CMD thứ nhất** để áp dụng migrations lên database test. URL trong lệnh này chỉ có hiệu lực trong cửa sổ CMD đó:
-```cmd
-set TEST_DATABASE_URL=mysql://root:<mat_khau>@localhost:3306/manager_vehicle_rent_test
-set DATABASE_URL=%TEST_DATABASE_URL%
-npx prisma migrate deploy
-```
+### Nạp dữ liệu mẫu trên database test
 
-Mở **CMD thứ hai** tại thư mục dự án. Không đặt `DATABASE_URL` thành URL test ở cửa sổ này: integration test phải đối chiếu database test với database ứng dụng trong `.env`.
-```cmd
-set TEST_DATABASE_URL=mysql://root:<mat_khau>@localhost:3306/manager_vehicle_rent_test
-set ALLOW_DESTRUCTIVE_TEST_DB=YES
-npm run test:integration
-```
-Nếu không đặt `TEST_DATABASE_URL`, test tích hợp sẽ tự động bị bỏ qua. Có thể dùng cùng các biến môi trường để chạy `npm run seed` trên database test; thao tác seed xóa dữ liệu hiện có trong 9 bảng trước khi nạp lại dữ liệu mẫu. Không chạy seed/test tích hợp trên database cần giữ dữ liệu.
-
-Danh sách và mô tả test case được lưu trong [`docs/test-cases.md`](docs/test-cases.md).
-
-### 3. Hướng dẫn chạy Integration Test bằng CMD
-
-Integration Test kết nối tới database kiểm thử riêng `manager_vehicle_rent_test`; không dùng database chính `manager_vehicle_rent`. Bộ test xóa dữ liệu trong các bảng của database đích, vì vậy **không chạy trên database chính hoặc database có dữ liệu cần giữ**.
-
-#### Bước 1: Tạo database kiểm thử
-
-Nếu chưa có, mở MySQL Workbench, kết nối tới MySQL và chạy:
-```sql
-CREATE DATABASE manager_vehicle_rent_test
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-```
-
-#### Bước 2: Áp dụng migration lần đầu
-
-Mở **CMD thứ nhất** tại thư mục dự án:
-```cmd
-cd /d <thư mục dự án>
-set "TEST_DATABASE_URL=mysql://root:<MAT_KHAU_MYSQL>@localhost:3306/manager_vehicle_rent_test"
-set "ALLOW_DESTRUCTIVE_TEST_DB=YES"
-set "DATABASE_URL=%TEST_DATABASE_URL%"
-npx prisma migrate deploy
-```
-Thay `<MAT_KHAU_MYSQL>` bằng mật khẩu MySQL thực tế; không ghi mật khẩu thật vào README hoặc chia sẻ công khai. Lệnh migration phải chạy sau khi đã đặt `TEST_DATABASE_URL`. Do cấu hình Prisma CLI đọc `DATABASE_URL`, hai biến cần được đặt như trên để migration áp dụng vào database kiểm thử, không phải database chính. Chỉ cần áp dụng migration khi database test chưa có cấu trúc hoặc cần cập nhật schema.
-
-#### Bước 3: Chạy Integration Test
-
-Mở **CMD thứ hai** tại thư mục dự án. Thiết lập lại hai biến trong cửa sổ này; không đặt `DATABASE_URL` thành URL kiểm thử. Ứng dụng sẽ đọc `DATABASE_URL` chính từ `.env`, còn Integration Test sử dụng `TEST_DATABASE_URL`:
-```cmd
-cd /d <thư mục dự án>
-set "TEST_DATABASE_URL=mysql://root:<MAT_KHAU_MYSQL>@localhost:3306/manager_vehicle_rent_test"
-set "ALLOW_DESTRUCTIVE_TEST_DB=YES"
-npm run test:integration
-```
-Thay `<MAT_KHAU_MYSQL>` bằng mật khẩu MySQL thực tế. Các biến môi trường chỉ có hiệu lực trong cửa sổ CMD nơi đã thiết lập chúng.
-
-#### Bước 4: Chạy Unit Test
-
-Unit Test dùng mock Prisma, không cần MySQL và không xóa dữ liệu:
-```cmd
-npm test
-```
-
-#### Kết quả kiểm thử
-
-- **Unit Test:** 130/130 PASS theo bộ test hiện tại (97 test nghiệp vụ, 23 test CRUD và 10 test an toàn database).
-- **Integration Test:** 26/26 PASS theo kết quả được cung cấp cho dự án. Có thể chạy lại theo các bước trên để xác nhận trên database kiểm thử.
-
-> Nếu gặp thông báo `Chưa đặt TEST_DATABASE_URL, bỏ qua test tích hợp`, hãy thiết lập lại cả `TEST_DATABASE_URL` và `ALLOW_DESTRUCTIVE_TEST_DB=YES` trong **chính cửa sổ CMD hiện tại**, sau đó chạy lại lệnh test. Không chạy Integration Test trên `manager_vehicle_rent` hoặc database chính khác.
+Tạo một database riêng có token `test` trong tên và áp dụng migrations vào database đó. Khi chạy `npm run seed`, đặt `TEST_DATABASE_URL` tới database test, `ALLOW_DESTRUCTIVE_TEST_DB=YES` và giữ `DATABASE_URL` trỏ tới database ứng dụng để chương trình đối chiếu. Seed xóa dữ liệu trong 9 bảng trước khi nạp lại dữ liệu mẫu.
 
 ---
 

@@ -12,12 +12,13 @@
     "prisma": "^7.10.1"
   },
   "scripts": {
+    "admin": "node src/admin/server.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --collectCoverageFrom=src/chucnang.js --collectCoverageFrom=src/crud/**/*.js",
+    "test:watch": "npm run test -- --watch",
+    "test:cov": "npm run test -- --coverage",
     "generate": "prisma generate",
     "seed": "node prisma/seed.js",
-    "demo": "node src/demo.js",
-    "test:integration": "node --test src/tests/integration/chucnang.integration.js"
+    "demo": "node src/demo.js"
   },
   "engines": {
     "node": ">=22.18.0"

@@ -10,9 +10,6 @@
 //
 // Chỉ seed database kiểm thử riêng: cần TEST_DATABASE_URL và xác nhận rõ ràng.
 import "dotenv/config";
-import { getIsolatedTestDatabaseUrl } from "../src/testDatabaseSafety.js";
-
-process.env.DATABASE_URL = getIsolatedTestDatabaseUrl();
 const { prisma } = await import("../src/prismaClient.js");
 
 // Rút gọn: tạo đối tượng Date từ chuỗi "YYYY-MM-DD"

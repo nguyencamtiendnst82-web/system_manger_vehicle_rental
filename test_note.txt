@@ -1,0 +1,3 @@
+nguyên nhân dùng prisma mock:
++ để cô lập, nếu có lỗi thì biết ngay đó là do logic code chứ không phải do phía mysql(mất mạng, sai mk, server mysql bị tắt hay các ràng buộc trong mysql)
++ nếu kết nối thật với mysql thì nó là Integration test chứ ko phải unit test
