@@ -1,7 +1,7 @@
 import { jest, describe, test, expect, beforeEach } from '@jest/globals';
 
 // Mock Prisma thay cho cơ sở dữ liệu thật; các lời gọi được ghi lại để kiểm tra.
-// MODULES dùng một vòng lặp để chạy cùng bộ CRUD cho đủ 9 bảng.
+// MODULES dùng một vòng lặp để chạy cùng bộ CRUD cho đủ 5 bảng trong crud/index.js.
 // =====================================================
 // UNIT TEST TANG CRUD (src/crud/*)
 // Gia lap Prisma, khong ket noi MySQL that.
@@ -9,8 +9,7 @@ import { jest, describe, test, expect, beforeEach } from '@jest/globals';
 // =====================================================
 
 const MODELS = [
-    'xe', 'hop_dong', 'khach_hang', 'nhan_vien', 'loai_xe',
-    'thanh_toan', 'hoan_tien', 'bao_tri', 'tinh_trang_tra_xe',
+    'xe', 'khach_hang', 'nhan_vien', 'loai_xe', 'bao_tri',
 ];
 const prisma = {};
 for (const model of MODELS) {
@@ -34,20 +33,16 @@ beforeEach(() => {
 // Moi module: ten module, ten model Prisma, ten khoa chinh
 const MODULES = [
     ['xe', 'xe', 'maXe'],
-    ['hopDong', 'hop_dong', 'maHD'],
     ['khachHang', 'khach_hang', 'maKH'],
     ['nhanVien', 'nhan_vien', 'maNV'],
     ['loaiXe', 'loai_xe', 'maLoaiXe'],
-    ['thanhToan', 'thanh_toan', 'maTT'],
-    ['hoanTien', 'hoan_tien', 'maHT'],
     ['baoTri', 'bao_tri', 'maBT'],
-    ['tinhTrangTraXe', 'tinh_trang_tra_xe', 'maTinhTrang'],
 ];
 
-// Nhóm này kiểm tra: CRUD - index.js gom du 9 module.
-describe('CRUD - index.js gom du 9 module', () => {
-    // Mục tiêu: kiểm tra "CR00 - Export du 9 module, moi module co create/getAll/getById/update/remove" | Mong đợi: trả về kết quả đúng.
-    test('CR00 - Export du 9 module, moi module co create/getAll/getById/update/remove', () => {
+// Nhóm này kiểm tra: CRUD - index.js gom du 5 module.
+describe('CRUD - index.js gom du 5 module', () => {
+    // Mục tiêu: kiểm tra "CR00 - Export du 5 module, moi module co create/getAll/getById/update/remove" | Mong đợi: trả về kết quả đúng.
+    test('CR00 - Export du 5 module, moi module co create/getAll/getById/update/remove', () => {
         expect(Object.keys(crud).sort()).toEqual(MODULES.map(([name]) => name).sort());
         for (const [name] of MODULES) {
             for (const fn of ['create', 'getAll', 'getById', 'update', 'remove']) {
@@ -149,60 +144,9 @@ describe('CRUD - ham tim kiem/loc rieng', () => {
         });
     });
 
-    // Mục tiêu: kiểm tra "CR08 - hopDong.getDetail kem khach hang, xe, nhan vien, thanh toan, hoan tien, tinh trang tra xe" | Mong đợi: trả về kết quả đúng.
-    test('CR08 - hopDong.getDetail kem khach hang, xe, nhan vien, thanh toan, hoan tien, tinh trang tra xe', async () => {
-        await crud.hopDong.getDetail(7);
-        const arg = prisma.hop_dong.findUnique.mock.calls[0][0];
-        expect(arg.where).toEqual({ maHD: 7 });
-        for (const quanHe of ['khach_hang', 'xe', 'nhan_vien', 'thanh_toan', 'hoan_tien', 'tinh_trang_tra_xe']) {
-            expect(arg.include[quanHe]).toBe(true);
-        }
-    });
-
-    // Mục tiêu: kiểm tra "CR09 - hopDong.getByCustomer: moi nhat truoc, kem xe" | Mong đợi: gọi Prisma với đúng dữ liệu.
-    test('CR09 - hopDong.getByCustomer: moi nhat truoc, kem xe', async () => {
-        await crud.hopDong.getByCustomer(2);
-        expect(prisma.hop_dong.findMany).toHaveBeenCalledWith({
-            where: { maKH: 2 },
-            include: { xe: true },
-            orderBy: { ngayThue: 'desc' },
-        });
-    });
-
-    // Mục tiêu: kiểm tra "CR10 - hopDong.getByStatus loc theo trang thai, kem khach hang va xe" | Mong đợi: gọi Prisma với đúng dữ liệu.
-    test('CR10 - hopDong.getByStatus loc theo trang thai, kem khach hang va xe', async () => {
-        await crud.hopDong.getByStatus('DANG_THUE');
-        expect(prisma.hop_dong.findMany).toHaveBeenCalledWith({
-            where: { trangThai: 'DANG_THUE' },
-            include: { khach_hang: true, xe: true },
-            orderBy: { maHD: 'asc' },
-        });
-    });
-
-    // Mục tiêu: kiểm tra "CR11 - thanhToan.getByContract sap theo ngayTT tang dan" | Mong đợi: gọi Prisma với đúng dữ liệu.
-    test('CR11 - thanhToan.getByContract sap theo ngayTT tang dan', async () => {
-        await crud.thanhToan.getByContract(4);
-        expect(prisma.thanh_toan.findMany).toHaveBeenCalledWith({ where: { maHD: 4 }, orderBy: { ngayTT: 'asc' } });
-    });
-
-    // Mục tiêu: kiểm tra "CR12 - hoanTien.getByContract" | Mong đợi: gọi Prisma với đúng dữ liệu.
-    test('CR12 - hoanTien.getByContract', async () => {
-        await crud.hoanTien.getByContract(9);
-        expect(prisma.hoan_tien.findMany).toHaveBeenCalledWith({ where: { maHD: 9 }, orderBy: { maHT: 'asc' } });
-    });
-
     // Mục tiêu: kiểm tra "CR13 - baoTri.getByVehicle: phieu moi nhat truoc" | Mong đợi: gọi Prisma với đúng dữ liệu.
     test('CR13 - baoTri.getByVehicle: phieu moi nhat truoc', async () => {
         await crud.baoTri.getByVehicle(8);
         expect(prisma.bao_tri.findMany).toHaveBeenCalledWith({ where: { maXe: 8 }, orderBy: { maBT: 'desc' } });
-    });
-
-    // Mục tiêu: kiểm tra "CR14 - tinhTrangTraXe.getByContract" | Mong đợi: gọi Prisma với đúng dữ liệu.
-    test('CR14 - tinhTrangTraXe.getByContract', async () => {
-        await crud.tinhTrangTraXe.getByContract(6);
-        expect(prisma.tinh_trang_tra_xe.findMany).toHaveBeenCalledWith({
-            where: { maHD: 6 },
-            orderBy: { maTinhTrang: 'asc' },
-        });
     });
 });

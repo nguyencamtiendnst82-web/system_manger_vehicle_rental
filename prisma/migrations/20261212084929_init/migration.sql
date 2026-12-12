@@ -6,7 +6,7 @@ CREATE TABLE `bao_tri` (
     `ngayBatDau` DATE NULL,
     `ngayKetThuc` DATE NULL,
     `chiPhi` DECIMAL(15, 2) NULL DEFAULT 0.00,
-    `trangThai` ENUM('CHO_BAO_TRI', 'DANG_BAO_TRI', 'DA_HOAN_THANH') NULL DEFAULT 'CHO_BAO_TRI',
+    `trangThai` ENUM('CHO_BAO_TRI', 'DANG_BAO_TRI', 'DA_HOAN_THANH') NOT NULL DEFAULT 'CHO_BAO_TRI',
 
     INDEX `fk_bt_xe`(`maXe`),
     PRIMARY KEY (`maBT`)
@@ -22,7 +22,7 @@ CREATE TABLE `hop_dong` (
     `ngayTra` DATETIME(0) NOT NULL,
     `ngayTraThucTe` DATETIME(0) NULL,
     `tienThue` DECIMAL(15, 2) NULL DEFAULT 0.00,
-    `trangThai` ENUM('CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DANG_THUE', 'DA_TRA', 'DA_HUY') NULL DEFAULT 'CHO_XAC_NHAN',
+    `trangThai` ENUM('CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DANG_THUE', 'DA_TRA', 'DA_HUY') NOT NULL DEFAULT 'CHO_XAC_NHAN',
 
     INDEX `fk_hd_khachhang`(`maKH`),
     INDEX `fk_hd_nhanvien`(`maNV`),
@@ -96,7 +96,7 @@ CREATE TABLE `xe` (
     `bienSoXe` VARCHAR(20) NOT NULL,
     `mauXe` VARCHAR(50) NULL,
     `soKmDaChay` INTEGER NULL DEFAULT 0,
-    `trangThai` ENUM('SAN_SANG', 'DANG_THUE', 'DANG_BAO_TRI', 'NGUNG_HOAT_DONG') NULL DEFAULT 'SAN_SANG',
+    `trangThai` ENUM('SAN_SANG', 'DANG_THUE', 'DANG_BAO_TRI', 'NGUNG_HOAT_DONG') NOT NULL DEFAULT 'SAN_SANG',
     `soCho` INTEGER NOT NULL,
 
     UNIQUE INDEX `bienSoXe`(`bienSoXe`),

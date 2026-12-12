@@ -1,11 +1,11 @@
-// demo.js - Chạy thử CRUD (thư mục crud/) và nghiệp vụ (chucnang.js)
-// Chạy bằng: node demo.js
+// demo.js - Chạy thử CRUD (thư mục crud/) và nghiệp vụ Quản lý (chucnang.js)
+// Chạy bằng: node src/demo.js
 //
-// Phần 1: Đọc dữ liệu từ CRUD
-// Phần 2: Nghiệp vụ và thống kê
+// Phần 1: Đọc dữ liệu từ CRUD (xe, loaiXe, baoTri, nhanVien)
+// Phần 2: Nghiệp vụ và thống kê xe / bảo trì
 // Phần 3: Ví dụ thao tác GHI (đang để trong chú thích, bỏ chú thích khi cần)
 import { prisma } from "./prismaClient.js";
-import { xe, khachHang, hopDong, thanhToan } from "./crud/index.js";
+import { xe, loaiXe, baoTri, nhanVien } from "./crud/index.js";
 import * as cn from "./chucnang.js";
 
 // In tiêu đề cho từng mục
@@ -18,6 +18,9 @@ function section(title) {
 // =====================================================
 
 async function demoCrud() {
+  section("Danh sách loại xe");
+  console.table(await loaiXe.getAll());
+
   section("Xe sẵn sàng");
   const readyVehicles = await xe.getByStatus("SAN_SANG");
   console.table(
@@ -29,14 +32,11 @@ async function demoCrud() {
     }))
   );
 
-  section("Tìm khách hàng theo tên 'Nguyen'");
-  console.table(await khachHang.searchByName("Nguyen"));
+  section("Danh sách nhân viên");
+  console.table(await nhanVien.getAll());
 
-  section("Thanh toán của hợp đồng số 1");
-  console.log(JSON.stringify(await thanhToan.getByContract(1), null, 2));
-
-  section("Chi tiết hợp đồng số 1");
-  console.log(JSON.stringify(await hopDong.getDetail(1), null, 2));
+  section("Lịch sử bảo trì của xe số 1");
+  console.log(JSON.stringify(await baoTri.getByVehicle(1), null, 2));
 }
 
 // =====================================================
@@ -47,14 +47,11 @@ async function demoBusiness() {
   section("Thống kê xe theo trạng thái");
   console.table(await cn.countVehiclesByStatus());
 
-  section("Doanh thu theo tháng năm 2026");
-  console.table(await cn.getMonthlyRevenue(2026));
+  section("Chi phí bảo trì theo xe");
+  console.table(await cn.getMaintenanceCostByVehicle());
 
-  section("Công nợ hợp đồng số 6");
-  console.log(await cn.getContractBalance(6));
-
-  section("Cảnh báo: xe trả trễ ảnh hưởng hợp đồng sắp tới");
-  console.log(await cn.getAtRiskContracts());
+  section("Top xe được thuê nhiều nhất");
+  console.table(await cn.getMostRentedVehicles());
 }
 
 // =====================================================
@@ -62,22 +59,9 @@ async function demoBusiness() {
 // =====================================================
 
 // async function demoWrite() {
-//   section("Thêm khách hàng");
-//   const customer = await khachHang.create({ hoTen: "Nguyen Van A", CCCD: "201234567899" });
-//
-//   section("Đặt xe, xác nhận, giao xe, trả xe");
-//   const contract = await cn.createContract({
-//     maKH: customer.maKH,
-//     maXe: 1,
-//     maNV: 1,
-//     ngayThue: "2026-11-01",
-//     ngayTra: "2026-11-05",
-//     tienThue: 2000000,
-//   });
-//   await cn.confirmContract(contract.maHD);
-//   await cn.handOverVehicle(contract.maHD);
-//   await cn.addPayment(contract.maHD, 2000000, "TIEN_MAT");
-//   await cn.returnVehicle(contract.maHD, { tinhTrangXe: "Tốt", soKmThucTe: 12000 });
+//   section("Bắt đầu bảo trì xe số 1");
+//   const bt = await cn.startMaintenance(1, "Kiểm tra định kỳ", 300000);
+//   await cn.completeMaintenance(bt.maBT, 350000);
 // }
 
 // =====================================================
