@@ -6,3 +6,7 @@ generated/
 .agents
 .claude
 .windsurf
+*.zip
+*.tmp
+~$*
+.vscode/
