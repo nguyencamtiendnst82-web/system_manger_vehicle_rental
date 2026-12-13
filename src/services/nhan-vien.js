@@ -1,7 +1,7 @@
 // services/nhan-vien.js - Quản lý nhân viên
 // Người phụ trách: Phommaket Hatsady
 // Chức năng: addEmployee, updateEmployee, deleteEmployee
-import { prisma } from "../prismaClient.js";
+import { query, execute, transaction } from "../db.js";
 
 const PHONE_REGEX = /^0\d{9}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,7 +32,12 @@ function validateEmployeeFields(data) {
 export async function addEmployee({ hoTen, SDT, email }) {
   if (hoTen === undefined) throw new Error("Họ tên không được để trống");
   const data = validateEmployeeFields({ hoTen, SDT, email });
-  return prisma.nhan_vien.create({ data });
+  const res = await execute(
+    "INSERT INTO nhan_vien (hoTen, SDT, email) VALUES (?, ?, ?)",
+    [data.hoTen, data.SDT ?? null, data.email ?? null]
+  );
+  const rows = await query("SELECT maNV, hoTen, SDT, email FROM nhan_vien WHERE maNV = ?", [res.insertId]);
+  return rows[0];
 }
 
 // Sửa thông tin nhân viên (họ tên, SĐT, email)
@@ -40,19 +45,32 @@ export async function addEmployee({ hoTen, SDT, email }) {
 export async function updateEmployee(maNV, data = {}) {
   const changes = validateEmployeeFields({ hoTen: data.hoTen, SDT: data.SDT, email: data.email });
   if (Object.keys(changes).length === 0) throw new Error("Không có thông tin cần sửa");
-  const employee = await prisma.nhan_vien.findUnique({ where: { maNV } });
+  const rows = await query("SELECT maNV, hoTen, SDT, email FROM nhan_vien WHERE maNV = ?", [maNV]);
+  const employee = rows[0];
   if (!employee) throw new Error("Không tìm thấy nhân viên");
-  return prisma.nhan_vien.update({ where: { maNV }, data: changes });
+
+  const nextHoTen = changes.hoTen !== undefined ? changes.hoTen : employee.hoTen;
+  const nextSDT = changes.SDT !== undefined ? changes.SDT : employee.SDT;
+  const nextEmail = changes.email !== undefined ? changes.email : employee.email;
+
+  await execute(
+    "UPDATE nhan_vien SET hoTen = ?, SDT = ?, email = ? WHERE maNV = ?",
+    [nextHoTen, nextSDT, nextEmail, maNV]
+  );
+  const updated = await query("SELECT maNV, hoTen, SDT, email FROM nhan_vien WHERE maNV = ?", [maNV]);
+  return updated[0];
 }
 
 // Xóa nhân viên: không xóa nếu đã có hợp đồng
 // Chức năng: xóa nhân viên | Dùng khi: nhân viên nhập nhầm hoặc chưa phát sinh hợp đồng.
 export async function deleteEmployee(maNV) {
-  return prisma.$transaction(async (tx) => {
-    const employee = await tx.nhan_vien.findUnique({ where: { maNV } });
+  return transaction(async (tx) => {
+    const rows = await tx.query("SELECT maNV, hoTen, SDT, email FROM nhan_vien WHERE maNV = ?", [maNV]);
+    const employee = rows[0];
     if (!employee) throw new Error("Không tìm thấy nhân viên");
-    const contracts = await tx.hop_dong.count({ where: { maNV } });
-    if (contracts > 0) throw new Error("Nhân viên đã có hợp đồng, không thể xóa");
-    return tx.nhan_vien.delete({ where: { maNV } });
+    const contractRows = await tx.query("SELECT COUNT(*) AS n FROM hop_dong WHERE maNV = ?", [maNV]);
+    if (Number(contractRows[0].n) > 0) throw new Error("Nhân viên đã có hợp đồng, không thể xóa");
+    await tx.execute("DELETE FROM nhan_vien WHERE maNV = ?", [maNV]);
+    return employee;
   });
 }

@@ -1,29 +1,23 @@
 {
   "type": "module",
   "dependencies": {
-    "@prisma/adapter-mariadb": "^7.10.1",
-    "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.8",
-    "mariadb": "^3.5.4",
     "mysql2": "^3.24.5"
   },
   "devDependencies": {
-    "jest": "^30.5.2",
-    "prisma": "^7.10.1"
+    "jest": "^30.5.2"
   },
   "scripts": {
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --collectCoverageFrom=src/chucnang.js --collectCoverageFrom=src/crud/**/*.js",
-    "generate": "prisma generate",
-    "seed": "node prisma/seed.js",
+    "db:init": "node database/init.js",
+    "db:reset": "node database/reset.js",
+    "db:check": "node database/check.js",
+    "seed": "node database/seed.js",
     "demo": "node src/demo.js",
     "test:integration": "node --test --test-concurrency=1 src/tests/integration/*.js"
   },
   "engines": {
     "node": ">=22.18.0"
-  },
-  "allowScripts": {
-    "prisma@7.10.1": true,
-    "@prisma/engines@7.10.1": true
   }
 }

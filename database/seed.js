@@ -1,23 +1,12 @@
-// seed.js - Nạp dữ liệu mẫu cho 9 bảng của hệ thống quản lý cho thuê xe
+// database/seed.js - Nạp dữ liệu mẫu cho 8 bảng của hệ thống quản lý cho thuê xe
 //
-// CẢNH BÁO: file này XÓA TOÀN BỘ dữ liệu hiện có trong 9 bảng rồi nạp lại từ đầu.
+// CẢNH BÁO: file này XÓA TOÀN BỘ dữ liệu hiện có trong 8 bảng rồi nạp lại từ đầu.
 // Chỉ chạy trên CSDL dùng để thử nghiệm.
 //
-// Chạy bằng: node prisma/seed.js
-//
-// Phần 1: Dữ liệu mẫu (bảng cha trước, bảng con sau)
-// Phần 2: Nạp dữ liệu (xóa theo thứ tự ngược của khóa ngoại, rồi thêm lại)
-//
-// Chỉ seed database kiểm thử riêng: cần TEST_DATABASE_URL và xác nhận rõ ràng.
-import "dotenv/config";
-const { prisma } = await import("../src/prismaClient.js");
+// Chạy bằng: node database/seed.js
+import { transaction, closePool } from "../src/db.js";
 
-// Rút gọn: tạo đối tượng Date từ chuỗi "YYYY-MM-DD"
 const d = (s) => new Date(s);
-
-// =====================================================
-// PHẦN 1: DỮ LIỆU MẪU
-// =====================================================
 
 const nhanVienData = [
   { maNV: 1, hoTen: "Nguyen Van An", SDT: "0905123456", email: "an@gmail.com" },
@@ -79,7 +68,6 @@ const thanhToanData = [
   { maTT: 10, maHD: 9, soTien: 500000, phuongThuc: "CHUYEN_KHOAN", ngayTT: d("2026-11-10") },
 ];
 
-
 const tinhTrangTraXeData = [
   { maTinhTrang: 1, maHD: 1, ngayTra: d("2026-09-05"), tinhTrangXe: "Tot", mucNhienLieu: 80, soKmThucTe: 18300, ghiChu: "Xe hoat dong binh thuong" },
   { maTinhTrang: 2, maHD: 2, ngayTra: d("2026-09-07"), tinhTrangXe: "Tot", mucNhienLieu: 70, soKmThucTe: 32600, ghiChu: "Khong co hu hong" },
@@ -100,45 +88,36 @@ const baoTriData = [
   { maBT: 8, maXe: 8, noiDung: "Bao duong tong quat", ngayBatDau: d("2026-09-28"), ngayKetThuc: null, chiPhi: 1000000, trangThai: "DANG_BAO_TRI" },
 ];
 
-// =====================================================
-// PHẦN 2: NẠP DỮ LIỆU
-// =====================================================
-
-// Xóa dữ liệu cũ: bảng con trước, bảng cha sau (ngược của khóa ngoại)
-async function clearAll() {
-  try{ await prisma.tinh_trang_tra_xe.deleteMany();}
-  catch(err){
-console.error("Lỗi chi tiết:", err.cause || err);
-  }
- 
-  await prisma.thanh_toan.deleteMany();
-  await prisma.bao_tri.deleteMany();
-  await prisma.hop_dong.deleteMany();
-  await prisma.xe.deleteMany();
-  await prisma.loai_xe.deleteMany();
-  await prisma.khach_hang.deleteMany();
-  await prisma.nhan_vien.deleteMany();
+async function insertRows(tx, table, rows) {
+  if (rows.length === 0) return;
+  const cols = Object.keys(rows[0]);
+  const colList = cols.map((c) => `\`${c}\``).join(", ");
+  const rowPlaceholder = `(${cols.map(() => "?").join(", ")})`;
+  const placeholders = rows.map(() => rowPlaceholder).join(", ");
+  const values = rows.flatMap((row) => cols.map((c) => row[c]));
+  await tx.execute(`INSERT INTO \`${table}\` (${colList}) VALUES ${placeholders}`, values);
 }
-
-// Thêm dữ liệu mới: bảng cha trước, bảng con sau
-async function seedAll() {
-  await prisma.nhan_vien.createMany({ data: nhanVienData });
-  await prisma.khach_hang.createMany({ data: khachHangData });
-  await prisma.loai_xe.createMany({ data: loaiXeData });
-  await prisma.xe.createMany({ data: xeData });
-  await prisma.hop_dong.createMany({ data: hopDongData });
-  await prisma.thanh_toan.createMany({ data: thanhToanData });
-  await prisma.tinh_trang_tra_xe.createMany({ data: tinhTrangTraXeData });
-  await prisma.bao_tri.createMany({ data: baoTriData });
-}
-
-// =====================================================
-// CHẠY
-// =====================================================
 
 async function main() {
-  await clearAll();
-  await seedAll();
+  await transaction(async (tx) => {
+    await tx.execute("DELETE FROM tinh_trang_tra_xe");
+    await tx.execute("DELETE FROM thanh_toan");
+    await tx.execute("DELETE FROM bao_tri");
+    await tx.execute("DELETE FROM hop_dong");
+    await tx.execute("DELETE FROM xe");
+    await tx.execute("DELETE FROM loai_xe");
+    await tx.execute("DELETE FROM khach_hang");
+    await tx.execute("DELETE FROM nhan_vien");
+
+    await insertRows(tx, "nhan_vien", nhanVienData);
+    await insertRows(tx, "khach_hang", khachHangData);
+    await insertRows(tx, "loai_xe", loaiXeData);
+    await insertRows(tx, "xe", xeData);
+    await insertRows(tx, "hop_dong", hopDongData);
+    await insertRows(tx, "thanh_toan", thanhToanData);
+    await insertRows(tx, "tinh_trang_tra_xe", tinhTrangTraXeData);
+    await insertRows(tx, "bao_tri", baoTriData);
+  });
   console.log("Đã nạp dữ liệu mẫu xong.");
 }
 
@@ -147,4 +126,4 @@ main()
     console.error("Lỗi:", e.message);
     process.exit(1);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => closePool());
