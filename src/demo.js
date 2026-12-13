@@ -4,7 +4,7 @@
 // Phần 1: Đọc dữ liệu từ CRUD (xe, loaiXe, baoTri, nhanVien)
 // Phần 2: Nghiệp vụ và thống kê xe / bảo trì
 // Phần 3: Ví dụ thao tác GHI (đang để trong chú thích, bỏ chú thích khi cần)
-import { prisma } from "./prismaClient.js";
+import { closePool } from "./db.js";
 import { xe, loaiXe, baoTri, nhanVien } from "./crud/index.js";
 import * as cn from "./chucnang.js";
 
@@ -79,4 +79,4 @@ main()
     console.error("Lỗi:", e.message);
     process.exit(1);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => closePool());
