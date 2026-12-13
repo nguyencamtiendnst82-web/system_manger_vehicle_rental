@@ -1,51 +1,78 @@
-// db.js - Kiểm tra kết nối CSDL và đọc thử bảng bao_tri
-//
-// Dùng chung kết nối Prisma trong prismaClient.js (đọc DATABASE_URL trong .env),
-// nên không cần mysql2 và các biến DB_HOST, DB_USER, DB_PASSWORD, DB_NAME nữa.
-//
-// Chạy bằng: node src/db.js
-import { prisma } from "./prismaClient.js";
-import { baoTri } from "./crud/index.js";
+// db.js - Kết nối MySQL 8 bằng mysql2/promise
+// Đọc DATABASE_URL trong file .env, ví dụ:
+//   DATABASE_URL="mysql://user:password@localhost:3306/ten_csdl"
+import "dotenv/config";
+import mysql from "mysql2/promise";
 
-// =====================================================
-// KIỂM TRA
-// =====================================================
+if (!process.env.DATABASE_URL) {
+  throw new Error("Thiếu DATABASE_URL trong file .env");
+}
 
-// Thử kết nối bằng một truy vấn đơn giản
-async function checkConnection() {
-  console.log("Đang kết nối MySQL...");
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-  } catch (e) {
-    throw new Error(`Kết nối thất bại: ${e.message}`);
+function buildPoolConfig(databaseUrl) {
+  const url = new URL(databaseUrl);
+  return {
+    host: url.hostname,
+    port: Number(url.port) || 3306,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    waitForConnections: true,
+    connectionLimit: 10,
+    decimalNumbers: true,
+    supportBigNumbers: true,
+    bigNumberStrings: false,
+  };
+}
+
+export const pool = mysql.createPool(buildPoolConfig(process.env.DATABASE_URL));
+
+// Chuyển tagged template thành { text, values } với placeholder ?
+export function buildSql(strings, ...values) {
+  let text = "";
+  for (let i = 0; i < strings.length; i++) {
+    text += strings[i];
+    if (i < values.length) text += "?";
   }
-  console.log("Kết nối MySQL thành công!");
+  return { text, values };
 }
 
-// Đọc toàn bộ bảng bao_tri
-async function showMaintenance() {
-  let rows;
+export async function query(sqlText, params = [], conn = pool) {
+  const [rows] = await conn.query(sqlText, params);
+  return rows;
+}
+
+export async function execute(sqlText, params = [], conn = pool) {
+  const [result] = await conn.query(sqlText, params);
+  return result;
+}
+
+// Tagged template: await sql`SELECT * FROM xe WHERE maXe = ${maXe}`
+export async function sql(strings, ...values) {
+  const { text, values: params } = buildSql(strings, ...values);
+  return query(text, params);
+}
+
+// Chạy toàn bộ callback trên CÙNG MỘT connection trong transaction
+export async function transaction(callback) {
+  const conn = await pool.getConnection();
   try {
-    rows = await baoTri.getAll();
-  } catch (e) {
-    throw new Error(`Lỗi truy vấn: ${e.message}`);
+    await conn.beginTransaction();
+    const tx = {
+      conn,
+      query: (sqlText, params = []) => query(sqlText, params, conn),
+      execute: (sqlText, params = []) => execute(sqlText, params, conn),
+    };
+    const result = await callback(tx);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
   }
-  console.log("Dữ liệu bảng bao_tri:");
-  console.log(rows);
 }
 
-// =====================================================
-// CHẠY
-// =====================================================
-
-async function main() {
-  await checkConnection();
-  await showMaintenance();
+export async function closePool() {
+  await pool.end();
 }
-
-main()
-  .catch((e) => {
-    console.error(e.message);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());

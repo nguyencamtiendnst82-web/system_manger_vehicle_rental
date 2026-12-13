@@ -2,7 +2,7 @@
 // Người phụ trách: Nguyễn Thị Cẩm Tiên
 // Chức năng: scheduleMaintenance, startMaintenance, startMaintenanceFromPlan, completeMaintenance
 // Lưu ý: các thao tác ghi chạy trong transaction và khóa dòng xe (SELECT ... FOR UPDATE).
-import { prisma } from "../prismaClient.js";
+import { transaction } from "../db.js";
 import { getVehicleOrThrow, lockVehicle } from "./shared.js";
 
 // Các trạng thái hợp đồng đang "giữ" xe (xe không được đưa đi bảo trì)
@@ -10,7 +10,11 @@ const ACTIVE_CONTRACT_STATUSES = ["CHO_XAC_NHAN", "DA_XAC_NHAN", "DANG_THUE"];
 
 // Lấy phiếu bảo trì theo mã, ném lỗi nếu không tồn tại
 async function getMaintenanceOrThrow(db, maBT) {
-  const maintenance = await db.bao_tri.findUnique({ where: { maBT } });
+  const rows = await db.query(
+    "SELECT maBT, maXe, noiDung, ngayBatDau, ngayKetThuc, chiPhi, trangThai FROM bao_tri WHERE maBT = ?",
+    [maBT]
+  );
+  const maintenance = rows[0];
   if (!maintenance) throw new Error("Không tìm thấy phiếu bảo trì");
   return maintenance;
 }
@@ -33,14 +37,13 @@ async function assertVehicleCanStartMaintenance(tx, vehicle) {
   if (vehicle.trangThai === "NGUNG_HOAT_DONG") {
     throw new Error("Xe đã ngừng hoạt động, không thể bảo trì");
   }
-  const upcoming = await tx.hop_dong.findFirst({
-    where: {
-      maXe: vehicle.maXe,
-      trangThai: { in: ACTIVE_CONTRACT_STATUSES },
-      ngayTra: { gt: new Date() },
-    },
-  });
-  if (upcoming) {
+  const upcoming = await tx.query(
+    `SELECT maHD FROM hop_dong
+     WHERE maXe = ? AND trangThai IN (?, ?, ?) AND ngayTra > ?
+     LIMIT 1`,
+    [vehicle.maXe, ...ACTIVE_CONTRACT_STATUSES, new Date()]
+  );
+  if (upcoming.length > 0) {
     throw new Error("Xe đã có hợp đồng sắp tới, không thể bảo trì lúc này");
   }
 }
@@ -53,15 +56,19 @@ export async function scheduleMaintenance(maXe, noiDung, ngayBatDau, chiPhi = 0)
   if (ngayBatDau == null || Number.isNaN(start.getTime())) {
     throw new Error("Ngày bắt đầu bảo trì không hợp lệ");
   }
-  return prisma.$transaction(async (tx) => {
+  const startDateStr = start.toISOString().slice(0, 10);
+  return transaction(async (tx) => {
     await lockVehicle(tx, maXe);
     const vehicle = await getVehicleOrThrow(tx, maXe);
     if (vehicle.trangThai === "NGUNG_HOAT_DONG") {
       throw new Error("Xe đã ngừng hoạt động, không thể lập lịch bảo trì");
     }
-    return tx.bao_tri.create({
-      data: { maXe, noiDung, chiPhi, ngayBatDau: start, trangThai: "CHO_BAO_TRI" },
-    });
+    const res = await tx.execute(
+      `INSERT INTO bao_tri (maXe, noiDung, chiPhi, ngayBatDau, trangThai)
+       VALUES (?, ?, ?, ?, 'CHO_BAO_TRI')`,
+      [maXe, noiDung ?? null, chiPhi, startDateStr]
+    );
+    return getMaintenanceOrThrow(tx, res.insertId);
   });
 }
 
@@ -69,27 +76,24 @@ export async function scheduleMaintenance(maXe, noiDung, ngayBatDau, chiPhi = 0)
 // Chức năng: mở phiếu bảo trì | Dùng khi: xe cần sửa hoặc kiểm tra.
 export async function startMaintenance(maXe, noiDung, chiPhi = 0) {
   assertValidCost(chiPhi);
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     await lockVehicle(tx, maXe);
     const vehicle = await getVehicleOrThrow(tx, maXe);
     await assertVehicleCanStartMaintenance(tx, vehicle);
-    await tx.xe.update({ where: { maXe }, data: { trangThai: "DANG_BAO_TRI" } });
-    return tx.bao_tri.create({
-      data: {
-        maXe,
-        noiDung,
-        chiPhi,
-        ngayBatDau: new Date(),
-        trangThai: "DANG_BAO_TRI",
-      },
-    });
+    await tx.execute("UPDATE xe SET trangThai = 'DANG_BAO_TRI' WHERE maXe = ?", [maXe]);
+    const res = await tx.execute(
+      `INSERT INTO bao_tri (maXe, noiDung, chiPhi, ngayBatDau, trangThai)
+       VALUES (?, ?, ?, ?, 'DANG_BAO_TRI')`,
+      [maXe, noiDung ?? null, chiPhi, new Date()]
+    );
+    return getMaintenanceOrThrow(tx, res.insertId);
   });
 }
 
 // Bắt đầu bảo trì theo phiếu đã lập lịch: phiếu CHO_BAO_TRI -> DANG_BAO_TRI, xe -> DANG_BAO_TRI
 // Chức năng: thực hiện lịch bảo trì | Dùng khi: đến ngày bảo trì đã hẹn.
 export async function startMaintenanceFromPlan(maBT) {
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     const plan = await getMaintenanceOrThrow(tx, maBT);
     await lockVehicle(tx, plan.maXe);
     const current = await getMaintenanceOrThrow(tx, maBT);
@@ -98,11 +102,11 @@ export async function startMaintenanceFromPlan(maBT) {
     }
     const vehicle = await getVehicleOrThrow(tx, current.maXe);
     await assertVehicleCanStartMaintenance(tx, vehicle);
-    await tx.xe.update({ where: { maXe: current.maXe }, data: { trangThai: "DANG_BAO_TRI" } });
-    await tx.bao_tri.update({
-      where: { maBT },
-      data: { trangThai: "DANG_BAO_TRI", ngayBatDau: new Date() },
-    });
+    await tx.execute("UPDATE xe SET trangThai = 'DANG_BAO_TRI' WHERE maXe = ?", [current.maXe]);
+    await tx.execute(
+      "UPDATE bao_tri SET trangThai = 'DANG_BAO_TRI', ngayBatDau = ? WHERE maBT = ?",
+      [new Date(), maBT]
+    );
     return getMaintenanceOrThrow(tx, maBT);
   });
 }
@@ -111,7 +115,7 @@ export async function startMaintenanceFromPlan(maBT) {
 // Chức năng: đóng phiếu bảo trì | Dùng khi: xe đã sửa xong.
 export async function completeMaintenance(maBT, chiPhi) {
   if (chiPhi != null) assertValidCost(chiPhi);
-  return prisma.$transaction(async (tx) => {
+  return transaction(async (tx) => {
     const maintenance = await getMaintenanceOrThrow(tx, maBT);
     if (maintenance.trangThai === "DA_HOAN_THANH") {
       throw new Error("Phiếu này đã hoàn thành");
@@ -120,24 +124,25 @@ export async function completeMaintenance(maBT, chiPhi) {
       throw new Error("Phiếu bảo trì chưa bắt đầu, hãy bắt đầu bảo trì trước");
     }
     await lockVehicle(tx, maintenance.maXe);
-    const { count } = await tx.bao_tri.updateMany({
-      where: { maBT, trangThai: "DANG_BAO_TRI" },
-      data: {
-        trangThai: "DA_HOAN_THANH",
-        ngayKetThuc: new Date(),
-        ...(chiPhi != null ? { chiPhi } : {}),
-      },
-    });
-    if (count === 0) throw new Error("Phiếu này đã hoàn thành");
+    const res = await tx.execute(
+      `UPDATE bao_tri
+       SET trangThai = 'DA_HOAN_THANH',
+           ngayKetThuc = ?,
+           chiPhi = COALESCE(?, chiPhi)
+       WHERE maBT = ? AND trangThai = 'DANG_BAO_TRI'`,
+      [new Date(), chiPhi ?? null, maBT]
+    );
+    if (res.affectedRows === 0) throw new Error("Phiếu này đã hoàn thành");
 
     // Phiếu CHO_BAO_TRI (mới lập lịch) không giữ xe, chỉ tính phiếu đang bảo trì
-    const stillOpen = await tx.bao_tri.count({
-      where: { maXe: maintenance.maXe, trangThai: "DANG_BAO_TRI" },
-    });
-    if (stillOpen === 0) {
+    const openRows = await tx.query(
+      "SELECT COUNT(*) AS n FROM bao_tri WHERE maXe = ? AND trangThai = 'DANG_BAO_TRI'",
+      [maintenance.maXe]
+    );
+    if (Number(openRows[0].n) === 0) {
       const vehicle = await getVehicleOrThrow(tx, maintenance.maXe);
       if (vehicle.trangThai === "DANG_BAO_TRI") {
-        await tx.xe.update({ where: { maXe: maintenance.maXe }, data: { trangThai: "SAN_SANG" } });
+        await tx.execute("UPDATE xe SET trangThai = 'SAN_SANG' WHERE maXe = ?", [maintenance.maXe]);
       }
     }
     return getMaintenanceOrThrow(tx, maBT);
