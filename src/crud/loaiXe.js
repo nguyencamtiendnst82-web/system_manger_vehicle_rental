@@ -5,7 +5,7 @@ import { prisma } from "../prismaClient.js";
 
 // ===== Create =====
 
-// Thêm loại xe. data = { tenLoaiXe, hangXe, giaThueNgay }
+// Thêm loại xe. data = { tenLoaiXe, hangXe }
 export function create(data) {
   return prisma.loai_xe.create({ data });
 }

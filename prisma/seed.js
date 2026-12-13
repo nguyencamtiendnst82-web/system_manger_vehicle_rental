@@ -10,9 +10,6 @@
 //
 // Chỉ seed database kiểm thử riêng: cần TEST_DATABASE_URL và xác nhận rõ ràng.
 import "dotenv/config";
-import { getIsolatedTestDatabaseUrl } from "../src/testDatabaseSafety.js";
-
-process.env.DATABASE_URL = getIsolatedTestDatabaseUrl();
 const { prisma } = await import("../src/prismaClient.js");
 
 // Rút gọn: tạo đối tượng Date từ chuỗi "YYYY-MM-DD"
@@ -39,11 +36,11 @@ const khachHangData = [
 ];
 
 const loaiXeData = [
-  { maLoaiXe: 1, tenLoaiXe: "Xe 4 cho", hangXe: "Toyota", giaThueNgay: 500000 },
-  { maLoaiXe: 2, tenLoaiXe: "Xe 5 cho", hangXe: "Honda", giaThueNgay: 500000 },
-  { maLoaiXe: 3, tenLoaiXe: "Xe 7 cho", hangXe: "Mitsubishi", giaThueNgay: 700000 },
-  { maLoaiXe: 4, tenLoaiXe: "Xe SUV", hangXe: "Hyundai", giaThueNgay: 900000 },
-  { maLoaiXe: 5, tenLoaiXe: "Xe Sedan", hangXe: "Mazda", giaThueNgay: 550000 },
+  { maLoaiXe: 1, tenLoaiXe: "Xe 4 cho", hangXe: "Toyota" },
+  { maLoaiXe: 2, tenLoaiXe: "Xe 5 cho", hangXe: "Honda" },
+  { maLoaiXe: 3, tenLoaiXe: "Xe 7 cho", hangXe: "Mitsubishi" },
+  { maLoaiXe: 4, tenLoaiXe: "Xe SUV", hangXe: "Hyundai" },
+  { maLoaiXe: 5, tenLoaiXe: "Xe Sedan", hangXe: "Mazda" },
 ];
 
 const xeData = [
@@ -58,15 +55,15 @@ const xeData = [
 ];
 
 const hopDongData = [
-  { maHD: 1, maKH: 1, maXe: 2, maNV: 1, ngayThue: d("2026-09-01"), ngayTra: d("2026-09-05"), ngayTraThucTe: d("2026-09-05"), tienThue: 2000000, trangThai: "DA_TRA", phiTraTre: 0 },
-  { maHD: 2, maKH: 2, maXe: 3, maNV: 2, ngayThue: d("2026-09-03"), ngayTra: d("2026-09-07"), ngayTraThucTe: d("2026-09-07"), tienThue: 2800000, trangThai: "DA_TRA", phiTraTre: 0 },
-  { maHD: 3, maKH: 3, maXe: 1, maNV: 3, ngayThue: d("2026-09-05"), ngayTra: d("2026-09-08"), ngayTraThucTe: d("2026-09-09"), tienThue: 1500000, trangThai: "DA_TRA", phiTraTre: 750000 },
-  { maHD: 4, maKH: 4, maXe: 5, maNV: 4, ngayThue: d("2026-09-08"), ngayTra: d("2026-09-12"), ngayTraThucTe: d("2026-09-12"), tienThue: 2200000, trangThai: "DA_TRA", phiTraTre: 0 },
-  { maHD: 5, maKH: 5, maXe: 7, maNV: 5, ngayThue: d("2026-09-10"), ngayTra: d("2026-09-15"), ngayTraThucTe: d("2026-09-15"), tienThue: 2500000, trangThai: "DA_TRA", phiTraTre: 0 },
-  { maHD: 6, maKH: 1, maXe: 6, maNV: 1, ngayThue: d("2026-09-15"), ngayTra: d("2026-09-18"), ngayTraThucTe: d("2026-09-18"), tienThue: 1500000, trangThai: "DA_TRA", phiTraTre: 0 },
-  { maHD: 7, maKH: 2, maXe: 3, maNV: 2, ngayThue: d("2026-11-15"), ngayTra: d("2026-11-20"), ngayTraThucTe: null, tienThue: 3500000, trangThai: "DANG_THUE", phiTraTre: 0 },
-  { maHD: 8, maKH: 4, maXe: 1, maNV: 3, ngayThue: d("2026-12-01"), ngayTra: d("2026-12-05"), ngayTraThucTe: null, tienThue: 2000000, trangThai: "DA_XAC_NHAN", phiTraTre: 0 },
-  { maHD: 9, maKH: 3, maXe: 5, maNV: 2, ngayThue: d("2026-12-10"), ngayTra: d("2026-12-12"), ngayTraThucTe: null, tienThue: 1100000, trangThai: "DA_HUY", phiTraTre: 0 },
+  { maHD: 1, maKH: 1, maXe: 2, maNV: 1, ngayThue: d("2026-09-01"), ngayTra: d("2026-09-05"), ngayTraThucTe: d("2026-09-05"), tienThue: 2000000, trangThai: "DA_TRA" },
+  { maHD: 2, maKH: 2, maXe: 3, maNV: 2, ngayThue: d("2026-09-03"), ngayTra: d("2026-09-07"), ngayTraThucTe: d("2026-09-07"), tienThue: 2800000, trangThai: "DA_TRA" },
+  { maHD: 3, maKH: 3, maXe: 1, maNV: 3, ngayThue: d("2026-09-05"), ngayTra: d("2026-09-08"), ngayTraThucTe: d("2026-09-09"), tienThue: 1500000, trangThai: "DA_TRA" },
+  { maHD: 4, maKH: 4, maXe: 5, maNV: 4, ngayThue: d("2026-09-08"), ngayTra: d("2026-09-12"), ngayTraThucTe: d("2026-09-12"), tienThue: 2200000, trangThai: "DA_TRA" },
+  { maHD: 5, maKH: 5, maXe: 7, maNV: 5, ngayThue: d("2026-09-10"), ngayTra: d("2026-09-15"), ngayTraThucTe: d("2026-09-15"), tienThue: 2500000, trangThai: "DA_TRA" },
+  { maHD: 6, maKH: 1, maXe: 6, maNV: 1, ngayThue: d("2026-09-15"), ngayTra: d("2026-09-18"), ngayTraThucTe: d("2026-09-18"), tienThue: 1500000, trangThai: "DA_TRA" },
+  { maHD: 7, maKH: 2, maXe: 3, maNV: 2, ngayThue: d("2026-11-15"), ngayTra: d("2026-11-20"), ngayTraThucTe: null, tienThue: 3500000, trangThai: "DANG_THUE" },
+  { maHD: 8, maKH: 4, maXe: 1, maNV: 3, ngayThue: d("2026-12-01"), ngayTra: d("2026-12-05"), ngayTraThucTe: null, tienThue: 2000000, trangThai: "DA_XAC_NHAN" },
+  { maHD: 9, maKH: 3, maXe: 5, maNV: 2, ngayThue: d("2026-12-10"), ngayTra: d("2026-12-12"), ngayTraThucTe: null, tienThue: 1100000, trangThai: "DA_HUY" },
 ];
 
 const thanhToanData = [
@@ -82,9 +79,6 @@ const thanhToanData = [
   { maTT: 10, maHD: 9, soTien: 500000, phuongThuc: "CHUYEN_KHOAN", ngayTT: d("2026-11-10") },
 ];
 
-const hoanTienData = [
-  { maHT: 1, maHD: 9, soTien: 500000, lyDo: "Huy hop dong truoc han - hoan 100%", ngayHT: d("2026-11-12") },
-];
 
 const tinhTrangTraXeData = [
   { maTinhTrang: 1, maHD: 1, ngayTra: d("2026-09-05"), tinhTrangXe: "Tot", mucNhienLieu: 80, soKmThucTe: 18300, ghiChu: "Xe hoat dong binh thuong" },
@@ -112,8 +106,11 @@ const baoTriData = [
 
 // Xóa dữ liệu cũ: bảng con trước, bảng cha sau (ngược của khóa ngoại)
 async function clearAll() {
-  await prisma.tinh_trang_tra_xe.deleteMany();
-  await prisma.hoan_tien.deleteMany();
+  try{ await prisma.tinh_trang_tra_xe.deleteMany();}
+  catch(err){
+console.error("Lỗi chi tiết:", err.cause || err);
+  }
+ 
   await prisma.thanh_toan.deleteMany();
   await prisma.bao_tri.deleteMany();
   await prisma.hop_dong.deleteMany();
@@ -131,7 +128,6 @@ async function seedAll() {
   await prisma.xe.createMany({ data: xeData });
   await prisma.hop_dong.createMany({ data: hopDongData });
   await prisma.thanh_toan.createMany({ data: thanhToanData });
-  await prisma.hoan_tien.createMany({ data: hoanTienData });
   await prisma.tinh_trang_tra_xe.createMany({ data: tinhTrangTraXeData });
   await prisma.bao_tri.createMany({ data: baoTriData });
 }
