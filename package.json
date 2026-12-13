@@ -17,7 +17,7 @@
     "generate": "prisma generate",
     "seed": "node prisma/seed.js",
     "demo": "node src/demo.js",
-    "test:integration": "node --test src/tests/integration/*.js"
+    "test:integration": "node --test --test-concurrency=1 src/tests/integration/*.js"
   },
   "engines": {
     "node": ">=22.18.0"
