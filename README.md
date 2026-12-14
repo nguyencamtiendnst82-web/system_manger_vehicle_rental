@@ -1,268 +1,310 @@
-# Hệ Thống Quản Lý Cho Thuê Xe — Module Quản Lý (VR2)
+# Vehicle Rental - Mô-đun 2: Quản lý (VR2)
 
-Đồ án cuối kỳ môn **Công nghệ phần mềm** (ĐH Sư phạm Đà Nẵng) — **Nhóm 05**, GVHD: **Vũ Thị Trà**.
+Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ phần mềm, Trường Đại học Sư phạm - Đại học Đà Nẵng, Nhóm 05). Mô-đun 2 phụ trách nghiệp vụ quản lý đội xe, loại xe, bảo trì, nhân viên và thống kê vận hành trên Node.js và MySQL.
 
-Đề tài: Xây dựng mô-đun thương mại điện tử → Project 2 "Vehicle Rental" → module **Quản lý**.
+## Phạm vi
 
-Dự án viết bằng **Node.js + MySQL + Prisma**, chạy bằng dòng lệnh (terminal). **Chưa có** giao diện web, API hay đăng nhập.
+**Trong phạm vi (Mô-đun Quản lý):**
+- Quản lý xe (thêm, sửa, đổi trạng thái, xóa an toàn).
+- Quản lý loại xe (thêm, sửa, xóa).
+- Quản lý bảo trì xe (lập lịch, bắt đầu, hoàn thành phiếu bảo trì).
+- Quản lý nhân viên (thêm, sửa, xóa).
+- Thống kê xe và chi phí bảo trì.
 
----
+**Ngoài phạm vi:**
+- Phân quyền và đăng nhập.
+- Đặt hàng / tạo hợp đồng thuê xe.
+- Thanh toán và hoàn tiền.
+- Tìm kiếm nâng cao cho khách hàng.
+- Giao nhận xe (giao xe, trả xe).
+- Chăm sóc khách hàng (CSKH).
 
-## 📌 Mục lục
-1. [Dự án làm gì?](#1-dự-án-làm-gì)
-2. [Cần cài gì trước?](#2-cần-cài-gì-trước)
-3. [Hướng dẫn chạy từng bước](#3-hướng-dẫn-chạy-từng-bước)
-4. [Chạy kiểm thử (test)](#4-chạy-kiểm-thử-test)
-5. [Quy tắc nghiệp vụ](#5-quy-tắc-nghiệp-vụ)
-6. [Cấu trúc thư mục](#6-cấu-trúc-thư-mục)
-7. [Làm việc nhóm](#7-làm-việc-nhóm)
-8. [Gặp lỗi thì làm gì?](#8-gặp-lỗi-thì-làm-gì)
+## Công nghệ sử dụng
 
----
+- **Ngôn ngữ & Runtime:** Node.js ES Modules (`>= 22.18.0`).
+- **Cơ sở dữ liệu:** MySQL 8 với thư viện `mysql2/promise` và SQL thuần tham số hóa.
+- **Cấu hình môi trường:** `dotenv`.
+- **Kiểm thử:** Jest (unit test mock `src/db.js`) và `node --test` (integration test trên MySQL thật).
 
-## 1. Dự án làm gì?
+## Cấu trúc thư mục
 
-**Đã làm (module Quản lý):**
-
-| Nhóm chức năng | Hàm chính |
-|---|---|
-| Quản lý xe | `addVehicle`, `updateVehicle`, `changeVehicleStatus`, `deleteVehicle` |
-| Quản lý bảo trì | `scheduleMaintenance`, `startMaintenance`, `startMaintenanceFromPlan`, `completeMaintenance` |
-| Quản lý loại xe | `addVehicleType`, `updateVehicleType`, `deleteVehicleType` |
-| Quản lý nhân viên | `addEmployee`, `updateEmployee`, `deleteEmployee` |
-| Thống kê | `countVehiclesByStatus`, `getMaintenanceCostByVehicle`, `getMaintenanceCostByMonth`, `getMostRentedVehicles` |
-
-**Không làm** (thuộc module của nhóm khác): phân quyền, đặt hàng, thanh toán, tìm kiếm, giao hàng, chăm sóc khách hàng.
-
-**Cơ sở dữ liệu có 8 bảng:** `LOAI_XE`, `XE`, `NHAN_VIEN`, `KHACH_HANG`, `HOP_DONG`, `THANH_TOAN`, `BAO_TRI`, `TINH_TRANG_TRA_XE`.
-
----
-
-## 2. Cần cài gì trước?
-
-| Phần mềm | Yêu cầu | Kiểm tra bằng lệnh |
-|---|---|---|
-| Node.js | phiên bản **22.18 trở lên** | `node --version` |
-| MySQL hoặc MariaDB (XAMPP dùng được) | đang **bật** (Start) | mở XAMPP, bấm Start ở dòng MySQL |
-| Git | bản mới | `git --version` |
-| Visual Studio Code | bản mới | — |
-
-> Dùng **CMD** (Command Prompt) hoặc Terminal trong VS Code (chọn *Command Prompt*). Nếu PowerShell báo lỗi chặn `npm.ps1`, đổi sang CMD.
-
----
-
-## 3. Hướng dẫn chạy từng bước
-
-Làm **lần lượt từ Bước 1 đến Bước 7**. Mỗi bước có dòng "Thành công khi…" để tự kiểm tra.
-
-### Bước 1 — Tải code về
-```cmd
-git clone https://github.com/nguyencamtiendnst82-web/system_manger_vehicle_rental.git
-cd system_manger_vehicle_rental
-code .
+```text
+system_manger_vehicle_rental/
+├── .env.example                 # Mẫu biến môi trường kết nối MySQL
+├── package.json                 # Khai báo thư viện và npm scripts
+├── README.md                    # Tài liệu hướng dẫn dự án
+├── database/
+│   ├── schema.sql               # Định nghĩa 8 bảng, index và khóa ngoại MySQL
+│   ├── init.js                  # Tạo database (nếu chưa có) và chạy schema.sql
+│   ├── reset.js                 # Xóa 8 bảng theo thứ tự khóa ngoại và tạo lại
+│   ├── check.js                 # Kiểm tra kết nối MySQL và đọc thử bảng bao_tri
+│   └── seed.js                  # Nạp dữ liệu mẫu cho 8 bảng
+├── docs/
+│   ├── jest.json                # Cấu hình xuất báo cáo Jest
+│   ├── RELEASE_NOTES.md         # Ghi chú phiên bản
+│   └── test-cases.md            # Danh sách kịch bản kiểm thử
+└── src/
+    ├── db.js                    # Pool mysql2/promise, query, execute, transaction, closePool
+    ├── chucnang.js              # Gom export các hàm nghiệp vụ từ src/services
+    ├── demo.js                  # Kịch bản chạy thử CRUD và thống kê
+    ├── crud/                    # Tầng CRUD thô cho từng bảng
+    │   ├── index.js             # Gom export loaiXe, xe, nhanVien, khachHang, baoTri
+    │   ├── baoTri.js            # CRUD bảng bao_tri
+    │   ├── khachHang.js         # CRUD bảng khach_hang
+    │   ├── loaiXe.js            # CRUD bảng loai_xe
+    │   ├── nhanVien.js          # CRUD bảng nhan_vien
+    │   └── xe.js                # CRUD bảng xe
+    ├── services/                # Tầng xử lý nghiệp vụ theo chức năng
+    │   ├── shared.js            # Hằng số VEHICLE_STATUSES, getVehicleOrThrow, lockVehicle
+    │   ├── xe-them-sua.js       # Thêm và sửa thông tin xe (đang hoàn thiện)
+    │   ├── trang-thai-xe.js     # Đổi trạng thái xe thủ công
+    │   ├── xoa-xe.js            # Xóa xe an toàn
+    │   ├── loai-xe.js           # Thêm, sửa, xóa loại xe
+    │   ├── bao-tri.js           # Lập lịch, bắt đầu và hoàn thành bảo trì
+    │   ├── nhan-vien.js         # Thêm, sửa, xóa nhân viên
+    │   └── thong-ke.js          # Thống kê trạng thái xe, bảo trì và lượt thuê
+    └── tests/
+        ├── helpers/db.js        # Hàm dựng và dọn dữ liệu cho test tích hợp
+        ├── chucnang.test.js     # Unit test src/chucnang.js
+        ├── crud.test.js         # Unit test src/crud/*
+        ├── loai-xe.test.js      # Unit test src/services/loai-xe.js
+        ├── nhan-vien.test.js    # Unit test src/services/nhan-vien.js
+        ├── thong-ke.test.js     # Unit test src/services/thong-ke.js
+        ├── trang-thai-xe.test.js # Unit test src/services/trang-thai-xe.js
+        └── integration/         # Test tích hợp chạy trên MySQL thật
+            ├── bao-tri.integration.js
+            ├── loai-xe.integration.js
+            ├── nhan-vien.integration.js
+            ├── thong-ke.integration.js
+            ├── trang-thai-xe.integration.js
+            └── xoa-xe.integration.js
 ```
-`code .` mở thư mục trong VS Code. Các lệnh bên dưới gõ trong Terminal của VS Code (menu *Terminal → New Terminal*).
 
-✅ **Thành công khi:** thấy các thư mục `prisma`, `src` trong VS Code.
+## Cơ sở dữ liệu
 
-### Bước 2 — Cài thư viện
+Hệ thống sử dụng 8 bảng trong database `manager_vehicle_rent`:
+
+- `LOAI_XE`: Lưu thông tin loại xe (`maLoaiXe`, `tenLoaiXe`, `hangXe`).
+- `XE`: Lưu thông tin xe, biển số, số km, số chỗ và trạng thái hiện tại.
+- `NHAN_VIEN`: Lưu thông tin nhân viên phụ trách hợp đồng.
+- `KHACH_HANG`: Lưu thông tin khách hàng thuê xe (liên kết khóa ngoại từ hợp đồng).
+- `HOP_DONG`: Lưu hợp đồng thuê xe giữa khách hàng, nhân viên và xe.
+- `THANH_TOAN`: Lưu các giao dịch thanh toán của hợp đồng.
+- `BAO_TRI`: Lưu phiếu lịch và quá trình bảo trì, chi phí bảo trì của từng xe.
+- `TINH_TRANG_TRA_XE`: Lưu biên bản tình trạng, nhiên liệu, số km khi trả xe.
+
+```mermaid
+erDiagram
+    LOAI_XE ||--o{ XE : "phan loai"
+    XE ||--o{ BAO_TRI : "co phieu"
+    XE ||--o{ HOP_DONG : "duoc thue"
+    KHACH_HANG ||--o{ HOP_DONG : "ky"
+    NHAN_VIEN ||--o{ HOP_DONG : "phu trach"
+    HOP_DONG ||--o{ THANH_TOAN : "co"
+    HOP_DONG ||--o{ TINH_TRANG_TRA_XE : "ghi nhan"
+
+    LOAI_XE {
+        int maLoaiXe PK
+        varchar tenLoaiXe
+        varchar hangXe
+    }
+    XE {
+        int maXe PK
+        int maLoaiXe FK
+        varchar bienSoXe UK
+        varchar mauXe
+        int soKmDaChay
+        enum trangThai
+        int soCho
+    }
+    BAO_TRI {
+        int maBT PK
+        int maXe FK
+        text noiDung
+        date ngayBatDau
+        date ngayKetThuc
+        decimal chiPhi
+        enum trangThai
+    }
+    NHAN_VIEN {
+        int maNV PK
+        varchar hoTen
+        varchar SDT
+        varchar email
+    }
+    KHACH_HANG {
+        int maKH PK
+        varchar hoTen
+        varchar SDT
+        varchar email
+        varchar CCCD UK
+        varchar bangLai
+        varchar diaChi
+    }
+    HOP_DONG {
+        int maHD PK
+        int maKH FK
+        int maXe FK
+        int maNV FK
+        datetime ngayThue
+        datetime ngayTra
+        datetime ngayTraThucTe
+        decimal tienThue
+        enum trangThai
+    }
+    THANH_TOAN {
+        int maTT PK
+        int maHD FK
+        decimal soTien
+        enum phuongThuc
+        datetime ngayTT
+    }
+    TINH_TRANG_TRA_XE {
+        int maTinhTrang PK
+        int maHD FK
+        datetime ngayTra
+        text tinhTrangXe
+        int mucNhienLieu
+        int soKmThucTe
+        text ghiChu
+    }
+```
+
+## Cài đặt & chạy
+
+1. Cài đặt sẵn Node.js (`>= 22.18.0`) và MySQL 8 đang chạy trên máy.
+```cmd
+node -v
+```
+
+2. Clone mã nguồn về máy và di chuyển vào thư mục dự án.
+```cmd
+git clone <url-repository>
+cd system_manger_vehicle_rental
+```
+
+3. Cài đặt các thư viện phụ thuộc.
 ```cmd
 npm install
 ```
-✅ **Thành công khi:** không báo lỗi đỏ và xuất hiện thư mục `node_modules`.
 
-### Bước 3 — Tạo database rỗng
-Bật MySQL (XAMPP → Start). Mở **phpMyAdmin** (hoặc MySQL Workbench) → chạy câu lệnh:
-```sql
-CREATE DATABASE manager_vehicle_rent CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+4. Tạo tệp `.env` từ `.env.example` và điền thông tin kết nối MySQL của bạn.
+```cmd
+copy .env.example .env
 ```
-✅ **Thành công khi:** thấy database `manager_vehicle_rent` trong danh sách bên trái.
-
-### Bước 4 — Tạo file `.env` (cấu hình kết nối)
-1. Trong VS Code, chuột phải file `.env.example` → **Copy**, rồi **Paste** → đổi tên bản sao thành `.env`.
-2. Mở `.env`, sửa dòng sau cho đúng máy của bạn:
-
 ```env
-DATABASE_URL="mysql://root:MAT_KHAU@localhost:3306/manager_vehicle_rent"
+DATABASE_URL="mysql://root:mat_khau@localhost:3306/manager_vehicle_rent"
 ```
 
-- XAMPP **không đặt mật khẩu** → viết: `mysql://root:@localhost:3306/manager_vehicle_rent`
-- Có mật khẩu → thay `MAT_KHAU`. Nếu mật khẩu có ký tự `@ # / :` thì phải mã hóa URL (ví dụ `@` → `%40`).
-- **Không** đưa file `.env` lên Git.
-
-### Bước 5 — Tạo bảng trong database
+5. Khởi tạo database và tạo đủ 8 bảng từ `database/schema.sql`.
 ```cmd
-npx prisma generate
-npx prisma migrate deploy
+npm run db:init
 ```
-- `generate`: sinh thư viện Prisma để code kết nối database.
-- `migrate deploy`: tạo 8 bảng trong database.
 
-✅ **Thành công khi:** thấy dòng `All migrations have been successfully applied`, và trong phpMyAdmin có 8 bảng.
-
-### Bước 6 — Nạp dữ liệu mẫu
+6. Nạp dữ liệu mẫu vào database (lưu ý: lệnh này sẽ xóa dữ liệu cũ trong 8 bảng trước khi nạp lại).
 ```cmd
-npx prisma db seed
+npm run seed
 ```
-> ⚠️ Lệnh này **xóa toàn bộ dữ liệu** hiện có rồi nạp lại dữ liệu mẫu. Chỉ chạy trên database học tập này.
 
-✅ **Thành công khi:** không báo lỗi; bảng `xe`, `loai_xe`, `nhan_vien`… có dữ liệu.
-
-### Bước 7 — Kiểm tra kết nối và chạy thử
+7. Kiểm tra kết nối MySQL và đọc thử bảng `bao_tri`.
 ```cmd
-node src/db.js
+npm run db:check
+```
+
+8. Chạy kịch bản demo đọc dữ liệu CRUD và thống kê.
+```cmd
 npm run demo
 ```
-✅ **Thành công khi:** `db.js` báo kết nối thành công; `demo` in kết quả ra màn hình.
 
----
+## Chức năng
 
-## 4. Chạy kiểm thử (test)
+**Xe:**
+- `addVehicle` (`src/services/xe-them-sua.js`): đang hoàn thiện.
+- `updateVehicle` (`src/services/xe-them-sua.js`): đang hoàn thiện.
+- `changeVehicleStatus(maXe, trangThai)` (`src/services/trang-thai-xe.js`): đổi trạng thái xe thủ công giữa `SAN_SANG` và `NGUNG_HOAT_DONG` trong transaction có khóa dòng.
+- `deleteVehicle(maXe)` (`src/services/xoa-xe.js`): xóa xe khi xe không đang thuê, chưa có hợp đồng và chưa có phiếu bảo trì.
 
-Có 2 loại test. **Cần xong Bước 1–6 ở trên** trước khi chạy test tích hợp.
+**Loại xe (`src/services/loai-xe.js`):**
+- `addVehicleType({ tenLoaiXe, hangXe })`: thêm loại xe mới, kiểm tra rỗng và chặn trùng cặp tên loại + hãng xe.
+- `updateVehicleType(maLoaiXe, data)`: cập nhật tên loại hoặc hãng xe, kiểm tra không trùng loại xe khác.
+- `deleteVehicleType(maLoaiXe)`: xóa loại xe khi không còn xe nào thuộc loại này.
 
-### 4.1 Unit test (không cần MySQL)
-```cmd
-npm test
-```
-Dùng dữ liệu giả (mock), không đụng database.
-> Luôn dùng `npm test`. Không gõ `npx jest` trực tiếp vì sẽ báo lỗi ES Module.
+**Bảo trì (`src/services/bao-tri.js`):**
+- `scheduleMaintenance(maXe, noiDung, ngayBatDau, chiPhi)`: lập lịch bảo trì (`CHO_BAO_TRI`), chưa đổi trạng thái xe.
+- `startMaintenance(maXe, noiDung, chiPhi)`: mở phiếu bảo trì ngay (`DANG_BAO_TRI`) và chuyển xe sang `DANG_BAO_TRI`.
+- `startMaintenanceFromPlan(maBT)`: chuyển phiếu đã lập lịch (`CHO_BAO_TRI`) sang `DANG_BAO_TRI` và đưa xe vào `DANG_BAO_TRI`.
+- `completeMaintenance(maBT, chiPhi)`: đóng phiếu bảo trì (`DA_HOAN_THANH`), cập nhật chi phí và đưa xe về `SAN_SANG` nếu không còn phiếu `DANG_BAO_TRI`.
 
-### 4.2 Test tích hợp (chạy trên MySQL thật)
-Chạy **tất cả**:
-```cmd
-npm run test:integration
-```
-Chạy **một file** (ví dụ phần bảo trì):
-```cmd
-node --test src/tests/integration/bao-tri.integration.js
-```
+**Nhân viên (`src/services/nhan-vien.js`):**
+- `addEmployee({ hoTen, SDT, email })`: thêm nhân viên mới, kiểm tra họ tên, định dạng số điện thoại (`0xxxxxxxxx`) và email.
+- `updateEmployee(maNV, data)`: cập nhật thông tin nhân viên kèm kiểm tra hợp lệ các trường thay đổi.
+- `deleteEmployee(maNV)`: xóa nhân viên khi nhân viên chưa có hợp đồng nào.
 
-✅ **Thành công khi:** cuối kết quả có `fail 0`.
+**Thống kê (`src/services/thong-ke.js`):**
+- `countVehiclesByStatus()`: thống kê số lượng xe theo đủ 4 trạng thái.
+- `getMaintenanceCostByVehicle()`: tổng hợp số lần và tổng chi phí bảo trì theo từng xe.
+- `getMaintenanceCostByMonth(year)`: thống kê số lần và chi phí bảo trì theo từng tháng trong năm theo `ngayBatDau`.
+- `getMostRentedVehicles(top)`: xếp hạng các xe được thuê nhiều nhất (không tính hợp đồng `DA_HUY`).
 
-Ghi chú:
-- Test viết bằng **SQL thuần** (`$queryRaw` / `$executeRaw`).
-- Dữ liệu tạo ra khi test có tiền tố `TST-` và tự động được xóa sau khi test xong, **không làm mất dữ liệu mẫu**.
-- Phải chạy lần lượt từng file (đã cài sẵn trong `npm run test:integration`) vì các file dùng chung một database.
-- Test dùng dữ liệu mẫu (loại xe 1, khách hàng 1, nhân viên 1) → nếu quên Bước 6 test sẽ lỗi.
-
-| File test | Mã test | Kiểm tra |
-|---|---|---|
-| `xe-them-sua.integration.js` | XE01–XE10 | Nhập / sửa xe |
-| `trang-thai-xe.integration.js` | ST01–ST07 | Đổi trạng thái xe |
-| `xoa-xe.integration.js` | XE11–XE15 | Xóa xe |
-| `bao-tri.integration.js` | BT01–BT21 | Bảo trì |
-| `nhan-vien.integration.js` | NV01–NV11 | Nhân viên |
-| `loai-xe.integration.js` | LX01–LX10 | Loại xe |
-| `thong-ke.integration.js` | TK01–TK07 | Thống kê |
-
-Tổng cộng **71** test tích hợp.
-
-### Bảng lệnh tóm tắt
-
-| Muốn làm gì | Lệnh |
-|---|---|
-| Cài thư viện | `npm install` |
-| Sinh Prisma Client | `npx prisma generate` |
-| Tạo bảng | `npx prisma migrate deploy` |
-| Nạp dữ liệu mẫu (xóa dữ liệu cũ) | `npx prisma db seed` |
-| Kiểm tra kết nối | `node src/db.js` |
-| Chạy demo | `npm run demo` |
-| Unit test | `npm test` |
-| Test tích hợp | `npm run test:integration` |
-| Đo coverage | `npm run test:coverage` |
-
----
-
-## 5. Quy tắc nghiệp vụ
-
-### Trạng thái xe
-Mỗi xe có 1 trong 4 trạng thái: `SAN_SANG` (sẵn sàng), `DANG_THUE` (đang thuê), `DANG_BAO_TRI` (đang bảo trì), `NGUNG_HOAT_DONG` (ngừng hoạt động).
+## Sơ đồ trạng thái xe & quy tắc nghiệp vụ
 
 ```mermaid
 stateDiagram-v2
-    SAN_SANG --> NGUNG_HOAT_DONG: changeVehicleStatus
-    NGUNG_HOAT_DONG --> SAN_SANG: changeVehicleStatus
-    SAN_SANG --> DANG_BAO_TRI: startMaintenance
-    DANG_BAO_TRI --> SAN_SANG: completeMaintenance
-    SAN_SANG --> DANG_THUE: module Đặt hàng / Giao hàng
-    DANG_THUE --> SAN_SANG: module Giao hàng (trả xe)
+    [*] --> SAN_SANG
+    SAN_SANG --> NGUNG_HOAT_DONG : changeVehicleStatus
+    NGUNG_HOAT_DONG --> SAN_SANG : changeVehicleStatus
+    SAN_SANG --> DANG_BAO_TRI : startMaintenance / startMaintenanceFromPlan
+    DANG_BAO_TRI --> SAN_SANG : completeMaintenance (het phieu mo)
+    SAN_SANG --> DANG_THUE : Mo-dun Dat hang / Giao hang
+    DANG_THUE --> SAN_SANG : Mo-dun Giao hang (tra xe)
 ```
 
-- **Chỉ xe `SAN_SANG` mới được cho thuê.**
-- Đổi trạng thái bằng tay (`changeVehicleStatus`) chỉ được giữa `SAN_SANG` ↔ `NGUNG_HOAT_DONG`.
-- `DANG_THUE` do module Đặt hàng/Giao hàng (nhóm khác) đặt. `DANG_BAO_TRI` chỉ đặt qua các hàm bảo trì.
+**Quy tắc nghiệp vụ chính:**
+- Chỉ xe ở trạng thái `SAN_SANG` mới được cho thuê.
+- Đổi trạng thái thủ công qua `changeVehicleStatus` chỉ cho phép chuyển qua lại giữa `SAN_SANG` và `NGUNG_HOAT_DONG`.
+- Trạng thái `DANG_THUE` do mô-đun Đặt hàng / Giao hàng cập nhật, không đặt thủ công trong mô-đun Quản lý.
+- Trạng thái `DANG_BAO_TRI` chỉ chuyển qua các hàm bảo trì (`startMaintenance`, `startMaintenanceFromPlan`) và chỉ trở về `SAN_SANG` qua `completeMaintenance` khi không còn phiếu `DANG_BAO_TRI` nào khác.
+- Các thao tác đổi trạng thái, sửa, xóa xe và bảo trì chạy trong transaction, khóa dòng xe bằng `SELECT ... FOR UPDATE`.
 
-### Các quy tắc khác
-- **Xe:** biển số được chuẩn hóa; số chỗ và số km phải hợp lệ.
-- **Bảo trì:** chỉ phiếu đang bảo trì mới hoàn thành được; khi hoàn thành, xe về `SAN_SANG` nếu không còn phiếu bảo trì nào khác đang mở.
-- **Nhân viên:** số điện thoại gồm 10 số, bắt đầu bằng 0; email phải đúng định dạng.
-- **Thống kê:** `countVehiclesByStatus` luôn trả đủ 4 trạng thái (trạng thái không có xe = 0).
-- Các thao tác ghi dữ liệu xe dùng **transaction** và khóa dòng (`SELECT ... FOR UPDATE`) để tránh hai người sửa cùng lúc.
+## Kiểm thử
 
----
-
-## 6. Cấu trúc thư mục
-
-```text
-├── .env.example          # Mẫu cấu hình (copy thành .env)
-├── package.json
-├── prisma.config.ts
-├── prisma/
-│   ├── schema.prisma     # Định nghĩa 8 bảng
-│   ├── seed.js           # Dữ liệu mẫu
-│   └── migrations/       # Lịch sử tạo bảng
-├── docs/                 # Release Notes, Requirement & Design
-├── generated/            # Prisma Client (tự sinh, không sửa tay)
-└── src/
-    ├── prismaClient.js   # Kết nối Prisma
-    ├── db.js             # Kiểm tra kết nối
-    ├── demo.js           # Chạy thử trên terminal
-    ├── chucnang.js       # Gom các hàm từ services/
-    ├── crud/             # CRUD các bảng
-    ├── services/         # Nghiệp vụ module Quản lý
-    │   ├── shared.js         # Hằng số trạng thái, hàm dùng chung
-    │   ├── xe-them-sua.js    # Nhập / sửa xe
-    │   ├── trang-thai-xe.js  # Đổi trạng thái xe
-    │   ├── bao-tri.js        # Bảo trì
-    │   ├── xoa-xe.js         # Xóa xe
-    │   ├── nhan-vien.js      # Nhân viên
-    │   ├── loai-xe.js        # Loại xe
-    │   └── thong-ke.js       # Thống kê
-    └── tests/
-        ├── helpers/db.js     # Hàm SQL thuần hỗ trợ test, dọn dữ liệu TST-
-        ├── integration/      # Test tích hợp (node:test)
-        └── *.test.js         # Unit test (Jest mock)
+```cmd
+npm test
 ```
 
----
+```cmd
+npm run test:integration
+```
 
-## 7. Làm việc nhóm
+```cmd
+npm test -- --coverage
+```
 
-- Mỗi người làm trên **nhánh riêng**, xong tạo **Pull Request** vào `main`.
-- **Không** commit: `.env`, `node_modules`, file `.zip`, file tạm của Word (`~$...`).
-- Phân công, % đóng góp: xem [`docs/RELEASE_NOTES.md`](docs/RELEASE_NOTES.md).
+Ghi chú: Unit test (`npm test`) mock `src/db.js` nên không cần MySQL; test tích hợp (`npm run test:integration`) chạy trên MySQL thật nên yêu cầu MySQL đang bật và đã chạy `npm run db:init` cùng `npm run seed`. Chạy các lệnh trên để xem số liệu kết quả và độ bao phủ thực tế.
 
-| Thành viên | Nhánh | Phần phụ trách |
-|---|---|---|
-| Phạm Thị Phương Linh (nhóm trưởng) | `feature/loai-xe-thong-ke` | Loại xe, thống kê |
-| Nguyễn Thị Cẩm Tiên | `feature/bao-tri` | Bảo trì, xóa xe, dựng nền dự án |
-| Siu Yang Ly | `feature/nhap-xe` | Nhập / sửa xe |
-| Ngô Nguyên Ngọc | `feature/trang-thai-xe` | Đổi trạng thái xe |
-| Phommaket Hatsady | `feature/nhan-vien` | Nhân viên |
+- `src/tests/chucnang.test.js`: Unit test cho `src/chucnang.js`.
+- `src/tests/crud.test.js`: Unit test cho các module CRUD trong `src/crud/`.
+- `src/tests/loai-xe.test.js`: Unit test cho `src/services/loai-xe.js`.
+- `src/tests/nhan-vien.test.js`: Unit test cho `src/services/nhan-vien.js`.
+- `src/tests/thong-ke.test.js`: Unit test cho `src/services/thong-ke.js`.
+- `src/tests/trang-thai-xe.test.js`: Unit test cho `src/services/trang-thai-xe.js`.
+- `src/tests/integration/bao-tri.integration.js`: Test tích hợp cho `src/services/bao-tri.js`.
+- `src/tests/integration/loai-xe.integration.js`: Test tích hợp cho `src/services/loai-xe.js`.
+- `src/tests/integration/nhan-vien.integration.js`: Test tích hợp cho `src/services/nhan-vien.js`.
+- `src/tests/integration/thong-ke.integration.js`: Test tích hợp cho `src/services/thong-ke.js`.
+- `src/tests/integration/trang-thai-xe.integration.js`: Test tích hợp cho `src/services/trang-thai-xe.js`.
+- `src/tests/integration/xoa-xe.integration.js`: Test tích hợp cho `src/services/xoa-xe.js`.
 
----
+## Thành viên nhóm
 
-## 8. Gặp lỗi thì làm gì?
-
-| Lỗi | Cách xử lý |
+| STT | Họ tên |
 |---|---|
-| PowerShell báo `PSSecurityException` / chặn `npm.ps1` | Dùng CMD, hoặc gõ `npm.cmd` / `npx.cmd` thay cho `npm` / `npx` |
-| `Access denied for user` | Sai mật khẩu trong `.env` → sửa lại `DATABASE_URL` |
-| `ECONNREFUSED` | MySQL chưa bật → mở XAMPP bấm Start |
-| `Unknown database` | Chưa tạo database → làm lại Bước 3 |
-| `Cannot find module .../client.ts` | Kiểm tra `node --version` ≥ 22.18, rồi chạy `npx prisma generate` |
-| `Cannot read properties of undefined (reading 'deleteMany')` khi seed | `prisma/seed.js` còn bảng cũ (`hoan_tien`) → dùng bản seed 8 bảng mới nhất từ `main` |
-| Migration lỗi, hoặc database còn bảng cũ `hoan_tien` | Database cũ → tạo database mới và làm lại từ Bước 3, hoặc chạy `npx prisma migrate reset` (xóa hết dữ liệu) |
-| Test tích hợp lỗi khóa ngoại / thiếu dữ liệu | Chưa seed → chạy `npx prisma db seed` rồi chạy lại test |
-| `npx jest` báo lỗi `import` / ES Module | Dùng `npm test` |
+| 1 | Phạm Thị Phương Linh (Trưởng nhóm) |
+| 2 | Nguyễn Thị Cẩm Tiên |
+| 3 | Siu Yang Ly |
+| 4 | Ngô Nguyên Ngọc |
+| 5 | Phommaket Hatsady |
+
+## Giảng viên hướng dẫn
+
+Vũ Thị Trà
