@@ -10,3 +10,5 @@ generated/
 *.tmp
 ~$*
 .vscode/
+coverage/
+*.code-workspace
