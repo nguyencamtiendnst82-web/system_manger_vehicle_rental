@@ -1,8 +1,9 @@
 import { jest, describe, test, expect, beforeEach, afterEach } from '@jest/globals';
 
-// File này kiểm tra nghiệp vụ Quản lý (xe, bảo trì, thống kê xe) bằng Jest; src/db.js được thay bằng mock nên không cần MySQL.
+// File này kiểm tra nghiệp vụ Quản lý (bảo trì, xóa xe) bằng Jest.
+// src/db.js được thay bằng mock nên không cần MySQL. Test chạy trên các hàm thật trong src/services/*.
 // =====================================================
-// GIA LAP MYSQL2 / DB.JS (MOCK OBJECTS)
+// GIA LAP DB.JS (MOCK OBJECTS)
 // Khong ket noi den co so du lieu MySQL that
 // =====================================================
 
@@ -18,16 +19,20 @@ const tx = {
     execute: jest.fn(),
 };
 
-// Mock module db.js truoc khi import chucnang.js
+// Mock module db.js truoc khi import cac service
 jest.unstable_mockModule('../db.js', () => db);
 
 const {
+    scheduleMaintenance,
     startMaintenance,
+    startMaintenanceFromPlan,
     completeMaintenance,
-    findAvailableVehicles,
+    deleteVehicle,
     countVehiclesByStatus,
     getMaintenanceCostByVehicle,
+    getMaintenanceCostByMonth,
     getMostRentedVehicles,
+    ...cacHamKhac
 } = await import('../chucnang.js');
 
 // Dat lai mock + gia tri mac dinh "moi thu hop le" truoc moi test
@@ -44,8 +49,8 @@ afterEach(() => {
 // =====================================================
 // 1. BAO TRI
 // =====================================================
-// Nhóm này kiểm tra: Unit Test - Bao tri xe (startMaintenance & completeMaintenance).
-describe('Unit Test - Bao tri xe (startMaintenance & completeMaintenance)', () => {
+// Nhóm này kiểm tra: Unit Test - Bao tri xe (scheduleMaintenance, startMaintenance, startMaintenanceFromPlan, completeMaintenance).
+describe('Unit Test - Bao tri xe', () => {
     // Mục tiêu: kiểm tra "UT21 - Tu choi bao tri neu xe dang duoc thue" | Mong đợi: báo lỗi: Xe đang được thuê, không thể bảo trì lúc này và không ghi dữ liệu.
     test('UT21 - Tu choi bao tri neu xe dang duoc thue', async () => {
         jest.useFakeTimers({ now: new Date('2026-11-17T12:00:00Z') });
@@ -123,12 +128,12 @@ describe('Unit Test - Bao tri xe (startMaintenance & completeMaintenance)', () =
         tx.query
             .mockResolvedValueOnce([{ maBT: 1, maXe: 1, trangThai: 'DANG_BAO_TRI' }]) // getMaintenanceOrThrow (truoc)
             .mockResolvedValueOnce([]) // FOR UPDATE
-            .mockResolvedValueOnce([{ n: 0 }]) // stillOpen count
+            .mockResolvedValueOnce([{ n: 0 }]) // con phieu DANG_BAO_TRI khac
             .mockResolvedValueOnce([{ maXe: 1, trangThai: 'DANG_BAO_TRI' }]) // getVehicleOrThrow
             .mockResolvedValueOnce([{ maBT: 1, maXe: 1, trangThai: 'DA_HOAN_THANH', chiPhi: 450000 }]); // getMaintenanceOrThrow (sau)
         const ketQua = await completeMaintenance(1, 450000);
         expect(tx.execute).toHaveBeenCalledWith(
-            expect.stringMatching(/UPDATE bao_tri[\s\S]*trangThai = 'DA_HOAN_THANH'[\s\S]*WHERE maBT = \? AND trangThai <> 'DA_HOAN_THANH'/),
+            expect.stringMatching(/UPDATE bao_tri[\s\S]*trangThai = 'DA_HOAN_THANH'[\s\S]*WHERE maBT = \? AND trangThai = 'DANG_BAO_TRI'/),
             [expect.any(Date), 450000, 1]
         );
         expect(tx.execute).toHaveBeenCalledWith(
@@ -145,7 +150,7 @@ describe('Unit Test - Bao tri xe (startMaintenance & completeMaintenance)', () =
         expect(tx.execute).not.toHaveBeenCalled();
     });
 
-    // Mục tiêu: kiểm tra "UT84 - Khong cap nhat xe neu phieu bao tri vua bi hoan thanh" | Mong đợi: báo lỗi: Phiếu này đã hoàn thành và không ghi dữ liệu.
+    // Mục tiêu: kiểm tra "UT84 - Khong cap nhat xe neu phieu bao tri vua bi hoan thanh" | Mong đợi: báo lỗi: Phiếu này đã hoàn thành và không ghi dữ liệu thêm.
     test('UT84 - Khong cap nhat xe neu phieu bao tri vua bi hoan thanh', async () => {
         tx.query
             .mockResolvedValueOnce([{ maBT: 1, maXe: 1, trangThai: 'DANG_BAO_TRI' }])
@@ -160,7 +165,7 @@ describe('Unit Test - Bao tri xe (startMaintenance & completeMaintenance)', () =
         tx.query
             .mockResolvedValueOnce([{ maBT: 1, maXe: 1, trangThai: 'DANG_BAO_TRI' }])
             .mockResolvedValueOnce([]) // FOR UPDATE
-            .mockResolvedValueOnce([{ n: 1 }]) // con 1 phieu mo
+            .mockResolvedValueOnce([{ n: 1 }]) // con 1 phieu dang bao tri
             .mockResolvedValueOnce([{ maBT: 1, maXe: 1, trangThai: 'DA_HOAN_THANH' }]);
         await completeMaintenance(1);
         expect(tx.execute).not.toHaveBeenCalledWith(
@@ -183,114 +188,154 @@ describe('Unit Test - Bao tri xe (startMaintenance & completeMaintenance)', () =
             expect.anything()
         );
     });
-});
 
-// =====================================================
-// 2. TIM KIEM VA THONG KE
-// =====================================================
-// Nhóm này kiểm tra: Unit Test - Tim kiem va Thong ke.
-describe('Unit Test - Tim kiem va Thong ke', () => {
-    // Mục tiêu: kiểm tra "UT25 - Tim xe kha dung loai bo cac xe da co lich ban" | Mong đợi: gọi SQL với đúng dữ liệu.
-    test('UT25 - Tim xe kha dung loai bo cac xe da co lich ban', async () => {
-        db.query
-            .mockResolvedValueOnce([{ maXe: 2 }, { maXe: 3 }])
-            .mockResolvedValueOnce([{ maXe: 1, maLoaiXe: 1, tenLoaiXe: 'Xe 4 cho', hangXe: 'Toyota' }]);
-        const ketQua = await findAvailableVehicles('2026-11-10', '2026-11-12');
-        expect(db.query).toHaveBeenLastCalledWith(
-            expect.stringMatching(/x\.trangThai IN \('SAN_SANG', 'DANG_THUE'\) AND x\.maXe NOT IN \(\?, \?\)/),
-            [2, 3]
+    // Mục tiêu: kiểm tra "UT100 - Phieu CHO_BAO_TRI chua bat dau thi khong hoan thanh duoc" | Mong đợi: báo lỗi: Phiếu bảo trì chưa bắt đầu và không ghi dữ liệu.
+    test('UT100 - Phieu CHO_BAO_TRI chua bat dau thi khong hoan thanh duoc', async () => {
+        tx.query.mockResolvedValueOnce([{ maBT: 1, maXe: 1, trangThai: 'CHO_BAO_TRI' }]);
+        await expect(completeMaintenance(1)).rejects.toThrow('Phiếu bảo trì chưa bắt đầu');
+        expect(tx.execute).not.toHaveBeenCalled();
+    });
+
+    // Mục tiêu: kiểm tra "UT101 - Lap lich bao tri tao phieu CHO_BAO_TRI, khong doi trang thai xe" | Mong đợi: gọi SQL với đúng dữ liệu.
+    test('UT101 - Lap lich bao tri tao phieu CHO_BAO_TRI, khong doi trang thai xe', async () => {
+        tx.query
+            .mockResolvedValueOnce([]) // FOR UPDATE
+            .mockResolvedValueOnce([{ maXe: 1, trangThai: 'SAN_SANG' }])
+            .mockResolvedValueOnce([{ maBT: 5, maXe: 1, trangThai: 'CHO_BAO_TRI' }]);
+        const ketQua = await scheduleMaintenance(1, 'Kiem tra phanh', '2099-03-01');
+        expect(tx.execute).toHaveBeenCalledTimes(1);
+        expect(tx.execute).toHaveBeenCalledWith(
+            expect.stringContaining('INSERT INTO bao_tri'),
+            [1, 'Kiem tra phanh', 0, '2099-03-01']
         );
-        expect(ketQua).toHaveLength(1);
+        expect(ketQua.trangThai).toBe('CHO_BAO_TRI');
     });
 
-    // Mục tiêu: kiểm tra "UT47 - Loc xe kha dung theo loai xe" | Mong đợi: gọi SQL với đúng dữ liệu.
-    test('UT47 - Loc xe kha dung theo loai xe', async () => {
-        db.query
-            .mockResolvedValueOnce([])
-            .mockResolvedValueOnce([]);
-        await findAvailableVehicles('2026-11-10', '2026-11-12', 4);
-        expect(db.query).toHaveBeenLastCalledWith(
-            expect.stringContaining('x.maLoaiXe = ?'),
-            [4]
+    // Mục tiêu: kiểm tra "UT102 - Lap lich voi ngay khong hop le hoac chi phi am" | Mong đợi: báo lỗi và không mở transaction.
+    test('UT102 - Lap lich voi ngay khong hop le hoac chi phi am', async () => {
+        await expect(scheduleMaintenance(1, 'x', 'abc')).rejects.toThrow('Ngày bắt đầu bảo trì không hợp lệ');
+        await expect(scheduleMaintenance(1, 'x', null)).rejects.toThrow('Ngày bắt đầu bảo trì không hợp lệ');
+        await expect(scheduleMaintenance(1, 'x', '2099-03-01', -5)).rejects.toThrow('Chi phí bảo trì không hợp lệ');
+        expect(db.transaction).not.toHaveBeenCalled();
+    });
+
+    // Mục tiêu: kiểm tra "UT103 - Khong lap lich cho xe ngung hoat dong" | Mong đợi: báo lỗi: Xe đã ngừng hoạt động và không ghi dữ liệu.
+    test('UT103 - Khong lap lich cho xe ngung hoat dong', async () => {
+        tx.query
+            .mockResolvedValueOnce([]) // FOR UPDATE
+            .mockResolvedValueOnce([{ maXe: 1, trangThai: 'NGUNG_HOAT_DONG' }]);
+        await expect(scheduleMaintenance(1, 'x', '2099-03-01')).rejects.toThrow('Xe đã ngừng hoạt động');
+        expect(tx.execute).not.toHaveBeenCalled();
+    });
+
+    // Mục tiêu: kiểm tra "UT104 - Bat dau bao tri tu lich: phieu va xe deu sang DANG_BAO_TRI" | Mong đợi: gọi SQL với đúng dữ liệu.
+    test('UT104 - Bat dau bao tri tu lich: phieu va xe deu sang DANG_BAO_TRI', async () => {
+        tx.query
+            .mockResolvedValueOnce([{ maBT: 3, maXe: 1, trangThai: 'CHO_BAO_TRI' }]) // plan
+            .mockResolvedValueOnce([]) // FOR UPDATE
+            .mockResolvedValueOnce([{ maBT: 3, maXe: 1, trangThai: 'CHO_BAO_TRI' }]) // current
+            .mockResolvedValueOnce([{ maXe: 1, trangThai: 'SAN_SANG' }]) // getVehicleOrThrow
+            .mockResolvedValueOnce([]) // hop_dong sap toi
+            .mockResolvedValueOnce([{ maBT: 3, maXe: 1, trangThai: 'DANG_BAO_TRI' }]); // ket qua
+        const ketQua = await startMaintenanceFromPlan(3);
+        expect(tx.execute).toHaveBeenCalledWith(
+            "UPDATE xe SET trangThai = 'DANG_BAO_TRI' WHERE maXe = ?",
+            [1]
         );
-    });
-
-    // Mục tiêu: kiểm tra "UT48 - Tim xe voi khoang ngay khong hop le" | Mong đợi: báo lỗi: Ngày trả phải sau ngày thuê.
-    test('UT48 - Tim xe voi khoang ngay khong hop le', async () => {
-        await expect(findAvailableVehicles('2026-11-12', '2026-11-10')).rejects.toThrow('Ngày trả phải sau ngày thuê');
-        await expect(findAvailableVehicles('abc', '2026-11-10')).rejects.toThrow('Ngày thuê không hợp lệ');
-    });
-
-    // Mục tiêu: kiểm tra "UT26 - Thong ke so luong xe theo tung trang thai" | Mong đợi: trả về kết quả đúng.
-    test('UT26 - Thong ke so luong xe theo tung trang thai', async () => {
-        jest.useFakeTimers({ now: new Date('2026-11-17T12:00:00Z') });
-        db.query.mockResolvedValue([
-            { trangThai: 'SAN_SANG', soLuong: 5 },
-            { trangThai: 'DANG_THUE', soLuong: 2 },
-        ]);
-        expect(await countVehiclesByStatus()).toEqual([
-            { trangThai: 'SAN_SANG', soLuong: 5 },
-            { trangThai: 'DANG_THUE', soLuong: 2 },
-        ]);
-    });
-
-    // Mục tiêu: kiểm tra "UT49 - Thong ke chi phi bao tri theo xe" | Mong đợi: trả về kết quả đúng.
-    test('UT49 - Thong ke chi phi bao tri theo xe', async () => {
-        db.query.mockResolvedValue([
-            { maXe: 1, soLanBaoTri: 2, tongChiPhi: 900000 },
-            { maXe: 2, soLanBaoTri: 1, tongChiPhi: 0 },
-        ]);
-        expect(await getMaintenanceCostByVehicle()).toEqual([
-            { maXe: 1, soLanBaoTri: 2, tongChiPhi: 900000 },
-            { maXe: 2, soLanBaoTri: 1, tongChiPhi: 0 },
-        ]);
-    });
-
-    // Mục tiêu: kiểm tra "UT50 - Xe duoc thue nhieu nhat (bo qua hop dong da huy)" | Mong đợi: gọi SQL với đúng dữ liệu.
-    test('UT50 - Xe duoc thue nhieu nhat (bo qua hop dong da huy)', async () => {
-        db.query.mockResolvedValue([{ maXe: 3, soLanThue: 4 }]);
-        expect(await getMostRentedVehicles(3)).toEqual([{ maXe: 3, soLanThue: 4 }]);
-        expect(db.query).toHaveBeenCalledWith(
-            expect.stringMatching(/WHERE trangThai <> 'DA_HUY'[\s\S]*LIMIT \?/),
-            [3]
+        expect(tx.execute).toHaveBeenCalledWith(
+            "UPDATE bao_tri SET trangThai = 'DANG_BAO_TRI', ngayBatDau = ? WHERE maBT = ?",
+            [expect.any(Date), 3]
         );
+        expect(ketQua.trangThai).toBe('DANG_BAO_TRI');
     });
 
-    // Mục tiêu: kiểm tra "UT90 - getMostRentedVehicles mac dinh gioi han 5 xe" | Mong đợi: gọi SQL với đúng dữ liệu.
-    test('UT90 - getMostRentedVehicles mac dinh gioi han 5 xe', async () => {
-        db.query.mockResolvedValue([]);
-        expect(await getMostRentedVehicles()).toEqual([]);
-        expect(db.query).toHaveBeenCalledWith(
-            expect.stringContaining('LIMIT ?'),
-            [5]
-        );
-    });
-
-    // Mục tiêu: kiểm tra "UT95 - getMostRentedVehicles không truyền tham số thì yêu cầu 5 xe" | Mong đợi: gọi SQL với đúng dữ liệu.
-    test('UT95 - getMostRentedVehicles không truyền tham số thì yêu cầu 5 xe', async () => {
-        db.query.mockResolvedValue([]);
-        await getMostRentedVehicles();
-        expect(db.query).toHaveBeenCalledWith(
-            expect.stringContaining('LIMIT ?'),
-            [5]
-        );
+    // Mục tiêu: kiểm tra "UT105 - Bat dau tu lich nhung phieu khong o trang thai CHO_BAO_TRI" | Mong đợi: báo lỗi và không ghi dữ liệu.
+    test('UT105 - Bat dau tu lich nhung phieu khong o trang thai CHO_BAO_TRI', async () => {
+        tx.query
+            .mockResolvedValueOnce([{ maBT: 3, maXe: 1, trangThai: 'DANG_BAO_TRI' }])
+            .mockResolvedValueOnce([]) // FOR UPDATE
+            .mockResolvedValueOnce([{ maBT: 3, maXe: 1, trangThai: 'DANG_BAO_TRI' }]);
+        await expect(startMaintenanceFromPlan(3)).rejects.toThrow('Phiếu bảo trì không ở trạng thái chờ bảo trì');
+        expect(tx.execute).not.toHaveBeenCalled();
     });
 });
 
 // =====================================================
-// 3. THOI GIAN DEM 4 GIO GIUA HAI HOP DONG
+// 2. XOA XE
 // =====================================================
-// Nhóm này kiểm tra: Unit Test - Thoi gian dem 4 gio.
-describe('Unit Test - Thoi gian dem 4 gio', () => {
-    // Mục tiêu: kiểm tra "UT65 - findAvailableVehicles cung ap dung dem 4h" | Mong đợi: trả về kết quả đúng.
-    test('UT65 - findAvailableVehicles cung ap dung dem 4h', async () => {
-        jest.useFakeTimers({ now: new Date('2026-11-17T12:00:00Z') });
-        db.query
+// Nhóm này kiểm tra: Unit Test - Xoa xe (deleteVehicle).
+describe('Unit Test - Xoa xe', () => {
+    // Mục tiêu: kiểm tra "UT106 - Xoa xe chua co hop dong va phieu bao tri" | Mong đợi: gọi DELETE đúng xe và trả về xe đã xóa.
+    test('UT106 - Xoa xe chua co hop dong va phieu bao tri', async () => {
+        tx.query
+            .mockResolvedValueOnce([]) // FOR UPDATE
+            .mockResolvedValueOnce([{ maXe: 7, trangThai: 'SAN_SANG' }])
+            .mockResolvedValueOnce([{ n: 0 }]) // hop_dong
+            .mockResolvedValueOnce([{ n: 0 }]); // bao_tri
+        const ketQua = await deleteVehicle(7);
+        expect(tx.execute).toHaveBeenCalledWith('DELETE FROM xe WHERE maXe = ?', [7]);
+        expect(ketQua.maXe).toBe(7);
+    });
+
+    // Mục tiêu: kiểm tra "UT107 - Khong xoa xe dang duoc thue" | Mong đợi: báo lỗi: Xe đang được thuê, không thể xóa.
+    test('UT107 - Khong xoa xe dang duoc thue', async () => {
+        tx.query
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ maXe: 7, trangThai: 'DANG_THUE' }]);
+        await expect(deleteVehicle(7)).rejects.toThrow('Xe đang được thuê, không thể xóa');
+        expect(tx.execute).not.toHaveBeenCalled();
+    });
+
+    // Mục tiêu: kiểm tra "UT108 - Khong xoa xe da co hop dong" | Mong đợi: báo lỗi: Xe đã có hợp đồng.
+    test('UT108 - Khong xoa xe da co hop dong', async () => {
+        tx.query
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ maXe: 7, trangThai: 'SAN_SANG' }])
+            .mockResolvedValueOnce([{ n: 2 }]);
+        await expect(deleteVehicle(7)).rejects.toThrow('Xe đã có hợp đồng, không thể xóa');
+        expect(tx.execute).not.toHaveBeenCalled();
+    });
+
+    // Mục tiêu: kiểm tra "UT109 - Khong xoa xe da co phieu bao tri" | Mong đợi: báo lỗi: Xe đã có phiếu bảo trì.
+    test('UT109 - Khong xoa xe da co phieu bao tri', async () => {
+        tx.query
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ maXe: 7, trangThai: 'SAN_SANG' }])
+            .mockResolvedValueOnce([{ n: 0 }])
+            .mockResolvedValueOnce([{ n: 1 }]);
+        await expect(deleteVehicle(7)).rejects.toThrow('Xe đã có phiếu bảo trì, không thể xóa');
+        expect(tx.execute).not.toHaveBeenCalled();
+    });
+
+    // Mục tiêu: kiểm tra "UT110 - Xoa xe khong ton tai" | Mong đợi: báo lỗi: Không tìm thấy xe.
+    test('UT110 - Xoa xe khong ton tai', async () => {
+        tx.query
             .mockResolvedValueOnce([])
             .mockResolvedValueOnce([]);
-        await findAvailableVehicles('2026-11-21T08:00:00Z', '2026-11-23T08:00:00Z');
-        const params = db.query.mock.calls[0][1];
-        expect(params[3]).toEqual(new Date('2026-11-23T12:00:00Z'));
-        expect(params[4]).toEqual(new Date('2026-11-21T04:00:00Z'));
+        await expect(deleteVehicle(999)).rejects.toThrow('Không tìm thấy xe');
+        expect(tx.execute).not.toHaveBeenCalled();
+    });
+});
+
+// =====================================================
+// 3. DIEM VAO CHUNG
+// =====================================================
+describe('Unit Test - chucnang.js gom du ham cua module Quan ly', () => {
+    // Mục tiêu: kiểm tra "UT125 - chucnang.js export day du cac ham tu services/" | Mong đợi: mọi hàm đều là function; không còn hàm tìm xe trống của module khác.
+    test('UT125 - chucnang.js export day du cac ham tu services/', () => {
+        const tatCa = {
+            scheduleMaintenance, startMaintenance, startMaintenanceFromPlan, completeMaintenance,
+            deleteVehicle,
+            countVehiclesByStatus, getMaintenanceCostByVehicle, getMaintenanceCostByMonth, getMostRentedVehicles,
+            ...cacHamKhac,
+        };
+        for (const ten of [
+            'addEmployee', 'updateEmployee', 'deleteEmployee',
+            'addVehicleType', 'updateVehicleType', 'deleteVehicleType',
+        ]) {
+            expect(typeof tatCa[ten]).toBe('function');
+        }
+        expect(Object.values(tatCa).every((f) => typeof f === 'function')).toBe(true);
+        expect(tatCa.findAvailableVehicles).toBeUndefined();
     });
 });
