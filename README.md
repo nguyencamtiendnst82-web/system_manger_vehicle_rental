@@ -5,7 +5,7 @@ Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ ph
 ## Phạm vi
 
 **Trong phạm vi (Mô-đun Quản lý):**
-- Quản lý xe (thêm, sửa, đổi trạng thái, xóa an toàn).
+- Quản lý xe (thêm, sửa, đổi trạng thái, xóa an toàn, tìm kiếm xe).
 - Quản lý loại xe (thêm, sửa, xóa).
 - Quản lý bảo trì xe (lập lịch, bắt đầu, hoàn thành phiếu bảo trì).
 - Quản lý nhân viên (thêm, sửa, xóa).
@@ -15,7 +15,7 @@ Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ ph
 - Phân quyền và đăng nhập.
 - Đặt hàng / tạo hợp đồng thuê xe.
 - Thanh toán và hoàn tiền.
-- Tìm kiếm nâng cao cho khách hàng.
+- Tìm kiếm xe trống theo ngày thuê dành cho khách hàng.
 - Giao nhận xe (giao xe, trả xe).
 - Chăm sóc khách hàng (CSKH).
 
@@ -56,9 +56,10 @@ system_manger_vehicle_rental/
     │   └── xe.js                # CRUD bảng xe
     ├── services/                # Tầng xử lý nghiệp vụ theo chức năng
     │   ├── shared.js            # Hằng số VEHICLE_STATUSES, getVehicleOrThrow, lockVehicle
-    │   ├── xe-them-sua.js       # Thêm và sửa thông tin xe (đang hoàn thiện)
+    │   ├── xe-them-sua.js       # Thêm và sửa thông tin xe
     │   ├── trang-thai-xe.js     # Đổi trạng thái xe thủ công
     │   ├── xoa-xe.js            # Xóa xe an toàn
+    │   ├── tim-kiem-xe.js       # Tìm kiếm xe theo biển số, màu, loại xe, trạng thái
     │   ├── loai-xe.js           # Thêm, sửa, xóa loại xe
     │   ├── bao-tri.js           # Lập lịch, bắt đầu và hoàn thành bảo trì
     │   ├── nhan-vien.js         # Thêm, sửa, xóa nhân viên
@@ -71,12 +72,16 @@ system_manger_vehicle_rental/
         ├── nhan-vien.test.js    # Unit test src/services/nhan-vien.js
         ├── thong-ke.test.js     # Unit test src/services/thong-ke.js
         ├── trang-thai-xe.test.js # Unit test src/services/trang-thai-xe.js
+        ├── xe-them-sua.test.js  # Unit test src/services/xe-them-sua.js
+        ├── tim-kiem-xe.test.js  # Unit test src/services/tim-kiem-xe.js
         └── integration/         # Test tích hợp chạy trên MySQL thật
             ├── bao-tri.integration.js
             ├── loai-xe.integration.js
             ├── nhan-vien.integration.js
             ├── thong-ke.integration.js
+            ├── tim-kiem-xe.integration.js
             ├── trang-thai-xe.integration.js
+            ├── xe-them-sua.integration.js
             └── xoa-xe.integration.js
 ```
 
@@ -219,10 +224,11 @@ npm run demo
 ## Chức năng
 
 **Xe:**
-- `addVehicle` (`src/services/xe-them-sua.js`): đang hoàn thiện.
-- `updateVehicle` (`src/services/xe-them-sua.js`): đang hoàn thiện.
+- `addVehicle({ maLoaiXe, bienSoXe, mauXe, soKmDaChay = 0, soCho })` (`src/services/xe-them-sua.js`): nhập xe mới, chuẩn hóa biển số (bỏ khoảng trắng, viết hoa) và chặn trùng, kiểm tra số chỗ là số nguyên dương, số km >= 0, loại xe tồn tại; xe mới luôn có trạng thái `SAN_SANG`.
+- `updateVehicle(maXe, data)` (`src/services/xe-them-sua.js`): sửa loại xe, biển số, màu, số km (không được nhỏ hơn số km hiện tại) và số chỗ trong transaction có khóa dòng; không đổi trạng thái qua hàm này (dùng `changeVehicleStatus`).
 - `changeVehicleStatus(maXe, trangThai)` (`src/services/trang-thai-xe.js`): đổi trạng thái xe thủ công giữa `SAN_SANG` và `NGUNG_HOAT_DONG` trong transaction có khóa dòng.
 - `deleteVehicle(maXe)` (`src/services/xoa-xe.js`): xóa xe khi xe không đang thuê, chưa có hợp đồng và chưa có phiếu bảo trì.
+- `searchVehicles({ keyword, maLoaiXe, trangThai })` (`src/services/tim-kiem-xe.js`): tìm xe theo biển số hoặc màu, lọc theo loại xe và trạng thái (đều tùy chọn), trả kèm tên loại và hãng xe.
 
 **Loại xe (`src/services/loai-xe.js`):**
 - `addVehicleType({ tenLoaiXe, hangXe })`: thêm loại xe mới, kiểm tra rỗng và chặn trùng cặp tên loại + hãng xe.
@@ -288,11 +294,15 @@ Ghi chú: Unit test (`npm test`) mock `src/db.js` nên không cần MySQL; test 
 - `src/tests/nhan-vien.test.js`: Unit test cho `src/services/nhan-vien.js`.
 - `src/tests/thong-ke.test.js`: Unit test cho `src/services/thong-ke.js`.
 - `src/tests/trang-thai-xe.test.js`: Unit test cho `src/services/trang-thai-xe.js`.
+- `src/tests/xe-them-sua.test.js`: Unit test cho `src/services/xe-them-sua.js`.
+- `src/tests/tim-kiem-xe.test.js`: Unit test cho `src/services/tim-kiem-xe.js`.
 - `src/tests/integration/bao-tri.integration.js`: Test tích hợp cho `src/services/bao-tri.js`.
 - `src/tests/integration/loai-xe.integration.js`: Test tích hợp cho `src/services/loai-xe.js`.
 - `src/tests/integration/nhan-vien.integration.js`: Test tích hợp cho `src/services/nhan-vien.js`.
 - `src/tests/integration/thong-ke.integration.js`: Test tích hợp cho `src/services/thong-ke.js`.
 - `src/tests/integration/trang-thai-xe.integration.js`: Test tích hợp cho `src/services/trang-thai-xe.js`.
+- `src/tests/integration/xe-them-sua.integration.js`: Test tích hợp cho `src/services/xe-them-sua.js`.
+- `src/tests/integration/tim-kiem-xe.integration.js`: Test tích hợp cho `src/services/tim-kiem-xe.js`.
 - `src/tests/integration/xoa-xe.integration.js`: Test tích hợp cho `src/services/xoa-xe.js`.
 
 ## Thành viên nhóm
