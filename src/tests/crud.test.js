@@ -87,7 +87,7 @@ for (const [name, table, pk, sampleField] of MODULES) {
 }
 
 // Nhóm này kiểm tra: CRUD - loi tu DB.
-describe('CRUD - loi tu Prisma', () => {
+describe('CRUD - loi tu DB', () => {
     // Mục tiêu: kiểm tra "CR02 - Loi rang buoc (khoa ngoai/trung) cua DB duoc nem ra nguyen ven o moi module" | Mong đợi: báo lỗi: Unique constraint failed.
     test('CR02 - Loi rang buoc (khoa ngoai/trung) cua Prisma duoc nem ra nguyen ven o moi module', async () => {
         for (const [name, , pk, sampleField] of MODULES) {
