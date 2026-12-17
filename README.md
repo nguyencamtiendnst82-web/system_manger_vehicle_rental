@@ -283,7 +283,7 @@ npm run test:integration
 ```
 
 ```cmd
-npm test -- --coverage
+npm run test:coverage
 ```
 
 Ghi chú: Unit test (`npm test`) mock `src/db.js` nên không cần MySQL; test tích hợp (`npm run test:integration`) chạy trên MySQL thật nên yêu cầu MySQL đang bật và đã chạy `npm run db:init` cùng `npm run seed`. Chạy các lệnh trên để xem số liệu kết quả và độ bao phủ thực tế.
