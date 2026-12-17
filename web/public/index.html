@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý xe cho thuê</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Quản lý xe cho thuê</h1>
+    <nav id="tabs">
+      <button data-tab="xe">Xe</button>
+      <button data-tab="loai-xe">Loại xe</button>
+      <button data-tab="bao-tri">Bảo trì</button>
+      <button data-tab="nhan-vien">Nhân viên</button>
+      <button data-tab="thong-ke">Thống kê</button>
+    </nav>
+  </header>
+  <main>
+    <section id="tab-xe" hidden><p class="muted">Chưa tải được phần này.</p></section>
+    <section id="tab-loai-xe" hidden><p class="muted">Chưa tải được phần này.</p></section>
+    <section id="tab-bao-tri" hidden><p class="muted">Chưa tải được phần này.</p></section>
+    <section id="tab-nhan-vien" hidden><p class="muted">Chưa tải được phần này.</p></section>
+    <section id="tab-thong-ke" hidden><p class="muted">Chưa tải được phần này.</p></section>
+  </main>
+  <div id="toast" hidden></div>
+  <script src="common.js"></script>
+  <script src="xe.js" onerror="void 0"></script>
+  <script src="loai-xe.js" onerror="void 0"></script>
+  <script src="bao-tri.js" onerror="void 0"></script>
+  <script src="nhan-vien.js" onerror="void 0"></script>
+  <script src="thong-ke.js" onerror="void 0"></script>
+  <script>App.start();</script>
+</body>
+</html>

@@ -1,11 +1,12 @@
 {
   "type": "module",
-    "name": "vehicle-rental-quan-ly",
+  "name": "vehicle-rental-quan-ly",
   "version": "1.0.0",
   "description": "Do an cuoi ky Cong nghe phan mem - Nhom 05 - Vehicle Rental, mo-dun Quan ly (VR2)",
   "private": true,
   "dependencies": {
     "dotenv": "^18.0.8",
+    "express": "^4.22.3",
     "mysql2": "^3.24.5"
   },
   "devDependencies": {
@@ -13,13 +14,14 @@
   },
   "scripts": {
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-        "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --collectCoverageFrom=src/services/**/*.js --collectCoverageFrom=src/crud/**/*.js --collectCoverageFrom=!src/crud/index.js",
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --collectCoverageFrom=src/services/**/*.js --collectCoverageFrom=src/crud/**/*.js --collectCoverageFrom=!src/crud/index.js",
     "db:init": "node database/init.js",
     "db:reset": "node database/reset.js",
     "db:check": "node database/check.js",
     "seed": "node database/seed.js",
     "demo": "node src/demo.js",
-    "test:integration": "node --test --test-concurrency=1 src/tests/integration/*.js"
+    "test:integration": "node --test --test-concurrency=1 src/tests/integration/*.js",
+    "web": "node web/server.js"
   },
   "engines": {
     "node": ">=22.18.0"
