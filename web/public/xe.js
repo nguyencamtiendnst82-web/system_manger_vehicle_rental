@@ -3,8 +3,13 @@
 (() => {
   const root = document.getElementById("tab-xe");
   root.innerHTML = `
-    <h2>Quản lý xe</h2>
-    <form id="xe-form" class="card grid">
+    <div class="page-head">
+      <h2>Quản lý xe</h2>
+      <div class="page-actions">
+        <button type="button" id="xe-toggle">+ Thêm xe</button>
+      </div>
+    </div>
+    <form id="xe-form" class="card grid" hidden>
       <input type="hidden" name="maXe">
       <label>Loại xe<select name="maLoaiXe" required></select></label>
       <label>Biển số<input name="bienSoXe" required></label>
@@ -13,7 +18,7 @@
       <label>Số chỗ<input name="soCho" type="number" min="1" required></label>
       <div class="actions">
         <button id="xe-save">Thêm xe</button>
-        <button type="button" id="xe-cancel" class="ghost" hidden>Hủy sửa</button>
+        <button type="button" id="xe-cancel" class="ghost">Hủy</button>
       </div>
     </form>
     <form id="xe-filter" class="bar">
@@ -27,6 +32,7 @@
 
   const form = root.querySelector("#xe-form");
   const filter = root.querySelector("#xe-filter");
+  const toggleBtn = root.querySelector("#xe-toggle");
   const saveBtn = root.querySelector("#xe-save");
   const cancelBtn = root.querySelector("#xe-cancel");
 
@@ -34,7 +40,15 @@
     form.reset();
     form.maXe.value = "";
     saveBtn.textContent = "Thêm xe";
-    cancelBtn.hidden = true;
+    form.hidden = true;
+  }
+
+  function openAdd() {
+    form.reset();
+    form.maXe.value = "";
+    saveBtn.textContent = "Thêm xe";
+    form.hidden = false;
+    form.maLoaiXe.focus();
   }
 
   function startEdit(x) {
@@ -45,7 +59,7 @@
     form.soKmDaChay.value = x.soKmDaChay ?? 0;
     form.soCho.value = x.soCho;
     saveBtn.textContent = "Lưu thay đổi";
-    cancelBtn.hidden = false;
+    form.hidden = false;
     form.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -108,6 +122,10 @@
       resetForm();
       await loadList();
     }, id ? "Đã lưu thay đổi" : "Đã thêm xe");
+  });
+  toggleBtn.addEventListener("click", () => {
+    if (form.hidden) openAdd();
+    else resetForm();
   });
   cancelBtn.addEventListener("click", resetForm);
   filter.addEventListener("submit", (e) => { e.preventDefault(); App.run(loadList); });
