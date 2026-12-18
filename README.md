@@ -25,7 +25,6 @@ Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ ph
 - **Ngôn ngữ & Runtime:** Node.js ES Modules (`>= 22.18.0`).
 - **Cơ sở dữ liệu:** MySQL 8 với thư viện `mysql2/promise` và SQL thuần tham số hóa.
 - **Cấu hình môi trường:** `dotenv`.
-- **Giao diện web:** Express (`web/`).
 - **Kiểm thử:** Jest (unit test mock `src/db.js`) và `node --test` (integration test trên MySQL thật).
 - **Giao diện web:** Express 4, HTML, CSS và JavaScript thuần (thư mục `web/`).
 
