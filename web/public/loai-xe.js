@@ -3,19 +3,25 @@
 (() => {
   const root = document.getElementById("tab-loai-xe");
   root.innerHTML = `
-    <h2>Quản lý loại xe</h2>
-    <form id="lx-form" class="card grid">
+    <div class="page-head">
+      <h2>Quản lý loại xe</h2>
+      <div class="page-actions">
+        <button type="button" id="lx-toggle">+ Thêm loại xe</button>
+      </div>
+    </div>
+    <form id="lx-form" class="card grid" hidden>
       <input type="hidden" name="maLoaiXe">
       <label>Tên loại xe<input name="tenLoaiXe" required></label>
       <label>Hãng xe<input name="hangXe" required></label>
       <div class="actions">
         <button id="lx-save">Thêm loại xe</button>
-        <button type="button" id="lx-cancel" class="ghost" hidden>Hủy sửa</button>
+        <button type="button" id="lx-cancel" class="ghost">Hủy</button>
       </div>
     </form>
     <div id="lx-table"></div>`;
 
   const form = root.querySelector("#lx-form");
+  const toggleBtn = root.querySelector("#lx-toggle");
   const saveBtn = root.querySelector("#lx-save");
   const cancelBtn = root.querySelector("#lx-cancel");
 
@@ -23,7 +29,15 @@
     form.reset();
     form.maLoaiXe.value = "";
     saveBtn.textContent = "Thêm loại xe";
-    cancelBtn.hidden = true;
+    form.hidden = true;
+  }
+
+  function openAdd() {
+    form.reset();
+    form.maLoaiXe.value = "";
+    saveBtn.textContent = "Thêm loại xe";
+    form.hidden = false;
+    form.tenLoaiXe.focus();
   }
 
   async function loadList() {
@@ -38,7 +52,8 @@
         form.tenLoaiXe.value = r.tenLoaiXe;
         form.hangXe.value = r.hangXe;
         saveBtn.textContent = "Lưu thay đổi";
-        cancelBtn.hidden = false;
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth" });
       } },
       { label: "Xóa", cls: "danger", onClick: (r) => {
         if (!confirm(`Xóa loại xe ${r.tenLoaiXe}?`)) return;
@@ -62,6 +77,10 @@
       resetForm();
       await loadList();
     }, id ? "Đã lưu thay đổi" : "Đã thêm loại xe");
+  });
+  toggleBtn.addEventListener("click", () => {
+    if (form.hidden) openAdd();
+    else resetForm();
   });
   cancelBtn.addEventListener("click", resetForm);
 

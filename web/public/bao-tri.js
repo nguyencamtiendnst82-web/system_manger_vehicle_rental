@@ -3,29 +3,39 @@
 (() => {
   const root = document.getElementById("tab-bao-tri");
   root.innerHTML = `
-    <h2>Bảo trì xe</h2>
-    <div class="grid" style="margin-bottom:16px;align-items:start">
-      <form id="bt-lich" class="card">
-        <h3 style="margin-top:0">Lập lịch bảo trì</h3>
-        <label>Xe<select name="maXe" required></select></label>
-        <label>Nội dung<input name="noiDung" required></label>
-        <label>Ngày bắt đầu<input name="ngayBatDau" type="date" required></label>
-        <label>Chi phí dự kiến (đ)<input name="chiPhi" type="number" min="0" value="0"></label>
-        <p><button>Lập lịch</button></p>
-      </form>
-      <form id="bt-ngay" class="card">
-        <h3 style="margin-top:0">Bắt đầu bảo trì ngay</h3>
-        <label>Xe<select name="maXe" required></select></label>
-        <label>Nội dung<input name="noiDung" required></label>
-        <label>Chi phí dự kiến (đ)<input name="chiPhi" type="number" min="0" value="0"></label>
-        <p><button>Bắt đầu</button></p>
-      </form>
+    <div class="page-head">
+      <h2>Bảo trì xe</h2>
+      <div class="page-actions">
+        <button type="button" id="bt-open-lich" class="ghost">+ Lập lịch bảo trì</button>
+        <button type="button" id="bt-open-ngay">+ Bắt đầu bảo trì ngay</button>
+      </div>
     </div>
+    <form id="bt-lich" class="card grid" hidden>
+      <label>Xe<select name="maXe" required></select></label>
+      <label>Nội dung<input name="noiDung" required></label>
+      <label>Ngày bắt đầu<input name="ngayBatDau" type="date" required></label>
+      <label>Chi phí dự kiến (đ)<input name="chiPhi" type="number" min="0" value="0"></label>
+      <div class="actions">
+        <button>Lập lịch</button>
+        <button type="button" id="bt-lich-cancel" class="ghost">Hủy</button>
+      </div>
+    </form>
+    <form id="bt-ngay" class="card grid" hidden>
+      <label>Xe<select name="maXe" required></select></label>
+      <label>Nội dung<input name="noiDung" required></label>
+      <label>Chi phí dự kiến (đ)<input name="chiPhi" type="number" min="0" value="0"></label>
+      <div class="actions">
+        <button>Bắt đầu</button>
+        <button type="button" id="bt-ngay-cancel" class="ghost">Hủy</button>
+      </div>
+    </form>
     <h3>Danh sách phiếu bảo trì</h3>
     <div id="bt-table"></div>`;
 
   const lich = root.querySelector("#bt-lich");
   const ngay = root.querySelector("#bt-ngay");
+  const openLichBtn = root.querySelector("#bt-open-lich");
+  const openNgayBtn = root.querySelector("#bt-open-ngay");
 
   async function loadVehicles() {
     const xe = await App.api("GET", "/api/xe");
@@ -52,7 +62,7 @@
           await reloadAll();
         }, "Đã bắt đầu bảo trì") });
       }
-      if (r.trangThai !== "DA_HOAN_THANH") {
+      if (r.trangThai === "DANG_BAO_TRI") {
         list.push({ label: "Hoàn thành", onClick: (row) => App.run(async () => {
           const chiPhi = prompt("Chi phí thực tế (đ):", row.chiPhi ?? 0);
           if (chiPhi === null) return;
@@ -70,11 +80,39 @@
     await loadTable();
   }
 
+  function closeForms() {
+    lich.reset();
+    ngay.reset();
+    lich.hidden = true;
+    ngay.hidden = true;
+  }
+
+  openLichBtn.addEventListener("click", () => {
+    const show = lich.hidden;
+    closeForms();
+    if (show) {
+      lich.hidden = false;
+      lich.maXe.focus();
+    }
+  });
+
+  openNgayBtn.addEventListener("click", () => {
+    const show = ngay.hidden;
+    closeForms();
+    if (show) {
+      ngay.hidden = false;
+      ngay.maXe.focus();
+    }
+  });
+
+  root.querySelector("#bt-lich-cancel").addEventListener("click", closeForms);
+  root.querySelector("#bt-ngay-cancel").addEventListener("click", closeForms);
+
   lich.addEventListener("submit", (e) => {
     e.preventDefault();
     App.run(async () => {
       await App.api("POST", "/api/bao-tri/lich", App.formData(lich));
-      lich.reset();
+      closeForms();
       await reloadAll();
     }, "Đã lập lịch bảo trì");
   });
@@ -83,7 +121,7 @@
     e.preventDefault();
     App.run(async () => {
       await App.api("POST", "/api/bao-tri/bat-dau", App.formData(ngay));
-      ngay.reset();
+      closeForms();
       await reloadAll();
     }, "Đã bắt đầu bảo trì");
   });

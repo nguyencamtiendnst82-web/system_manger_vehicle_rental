@@ -56,10 +56,30 @@ window.App = (() => {
     const head = table.createTHead().insertRow();
     for (const c of columns) head.append(Object.assign(document.createElement("th"), { textContent: c.label }));
     if (actions) head.append(document.createElement("th"));
+    const STATUS_BADGE = {
+      "Sẵn sàng": "badge-ok",
+      "Đã hoàn thành": "badge-ok",
+      "Đang thuê": "badge-info",
+      "Đang bảo trì": "badge-warn",
+      "Chờ bảo trì": "badge-warn",
+      "Ngừng hoạt động": "badge-muted",
+    };
     const body = table.createTBody();
     for (const row of rows) {
       const tr = body.insertRow();
-      for (const c of columns) tr.insertCell().textContent = text(c.get(row));
+      for (const c of columns) {
+        const td = tr.insertCell();
+        const val = text(c.get(row));
+        const badgeCls = STATUS_BADGE[val];
+        if (badgeCls) {
+          const span = document.createElement("span");
+          span.className = `badge ${badgeCls}`;
+          span.textContent = val;
+          td.append(span);
+        } else {
+          td.textContent = val;
+        }
+      }
       if (actions) {
         const td = tr.insertCell();
         td.className = "row-actions";
@@ -99,7 +119,8 @@ window.App = (() => {
 
   function start() {
     document.getElementById("tabs").addEventListener("click", (e) => {
-      if (e.target.dataset.tab) show(e.target.dataset.tab);
+      const btn = e.target.closest("button[data-tab]");
+      if (btn) show(btn.dataset.tab);
     });
     show("xe");
   }
