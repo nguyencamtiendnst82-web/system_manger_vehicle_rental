@@ -1,10 +1,10 @@
-// Test tích hợp: addEmployee, updateEmployee, deleteEmployee
+// Test tích hợp: addEmployee, deleteEmployee, searchEmployees
 // Người phụ trách: Phommaket Hatsady
 // Chạy: node --test src/tests/integration/nhan-vien.integration.js
 // Yêu cầu: MySQL đang chạy và đã seed (cần loai_xe 1, khach_hang 1, nhan_vien 1)
 import { describe, test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
-import { addEmployee, updateEmployee, deleteEmployee } from "../../services/nhan-vien.js";
+import { addEmployee, deleteEmployee, searchEmployees } from "../../services/nhan-vien.js";
 import {
   prisma,
   cleanupTestData,
@@ -56,49 +56,48 @@ describe("addEmployee", () => {
   });
 });
 
-describe("updateEmployee", () => {
-  test("NV06: sửa họ tên, SĐT, email thành công", async () => {
-    const nv = await insertEmployee("TST-NV06", "0900000001", "cu@gmail.com");
-    await updateEmployee(nv.maNV, { hoTen: "TST-NV06-moi", SDT: "0911111111", email: "moi@gmail.com" });
+describe("deleteEmployee", () => {
+  test("NV06: xóa nhân viên chưa có hợp đồng thành công", async () => {
+    const nv = await insertEmployee("TST-NV06");
+    await deleteEmployee(nv.maNV);
     assert.equal(await selectEmployeeByName("TST-NV06"), undefined);
-    const row = await selectEmployeeByName("TST-NV06-moi");
-    assert.equal(row.maNV, nv.maNV);
-    assert.equal(row.SDT, "0911111111");
-    assert.equal(row.email, "moi@gmail.com");
   });
 
-  test("NV07: dữ liệu sai thì báo lỗi, dữ liệu cũ giữ nguyên", async () => {
-    const nv = await insertEmployee("TST-NV07", "0900000007", "nv07@gmail.com");
-    await rejectsWith(updateEmployee(nv.maNV, { SDT: "123" }), "Số điện thoại không hợp lệ");
-    await rejectsWith(updateEmployee(nv.maNV, { email: "sai" }), "Email không hợp lệ");
-    await rejectsWith(updateEmployee(nv.maNV, { hoTen: "" }), "Họ tên không được để trống");
-    await rejectsWith(updateEmployee(nv.maNV, {}), "Không có thông tin cần sửa");
-    const row = await selectEmployeeByName("TST-NV07");
-    assert.equal(row.SDT, "0900000007");
-    assert.equal(row.email, "nv07@gmail.com");
+  test("NV07: nhân viên đã có hợp đồng thì không xóa được", async () => {
+    const nv = await insertEmployee("TST-NV07");
+    const xe = await insertVehicle("TST-NV07", "SAN_SANG");
+    await insertContract(xe.maXe, "DA_TRA", "2099-01-01 08:00:00", "2099-01-02 08:00:00", nv.maNV);
+    await rejectsWith(deleteEmployee(nv.maNV), "Nhân viên đã có hợp đồng, không thể xóa");
+    assert.ok(await selectEmployeeByName("TST-NV07"), "Nhân viên vẫn còn trong DB");
   });
 
   test("NV08: nhân viên không tồn tại thì báo lỗi", async () => {
-    await rejectsWith(updateEmployee(999999, { hoTen: "TST-x" }), "Không tìm thấy nhân viên");
+    await rejectsWith(deleteEmployee(999999), "Không tìm thấy nhân viên");
   });
 });
 
-describe("deleteEmployee", () => {
-  test("NV09: xóa nhân viên chưa có hợp đồng thành công", async () => {
-    const nv = await insertEmployee("TST-NV09");
-    await deleteEmployee(nv.maNV);
-    assert.equal(await selectEmployeeByName("TST-NV09"), undefined);
+describe("searchEmployees", () => {
+  test("NV09: tìm theo họ tên", async () => {
+    await insertEmployee("TST-TK-An", "0900000101", "tk-an@gmail.com");
+    await insertEmployee("TST-TK-Binh", "0900000102", "tk-binh@gmail.com");
+    const rows = await searchEmployees({ keyword: "TST-TK-Binh" });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].hoTen, "TST-TK-Binh");
   });
 
-  test("NV10: nhân viên đã có hợp đồng thì không xóa được", async () => {
-    const nv = await insertEmployee("TST-NV10");
-    const xe = await insertVehicle("TST-NV10", "SAN_SANG");
-    await insertContract(xe.maXe, "DA_TRA", "2099-01-01 08:00:00", "2099-01-02 08:00:00", nv.maNV);
-    await rejectsWith(deleteEmployee(nv.maNV), "Nhân viên đã có hợp đồng, không thể xóa");
-    assert.ok(await selectEmployeeByName("TST-NV10"), "Nhân viên vẫn còn trong DB");
+  test("NV10: tìm theo số điện thoại và theo email", async () => {
+    await insertEmployee("TST-TK-An", "0900000101", "tk-an@gmail.com");
+    await insertEmployee("TST-TK-Binh", "0900000102", "tk-binh@gmail.com");
+    const theoSdt = await searchEmployees({ keyword: "0900000102" });
+    assert.deepEqual(theoSdt.map((r) => r.hoTen), ["TST-TK-Binh"]);
+    const theoEmail = await searchEmployees({ keyword: "tk-an@" });
+    assert.deepEqual(theoEmail.map((r) => r.hoTen), ["TST-TK-An"]);
   });
 
-  test("NV11: nhân viên không tồn tại thì báo lỗi", async () => {
-    await rejectsWith(deleteEmployee(999999), "Không tìm thấy nhân viên");
+  test("NV11: không có kết quả thì trả mảng rỗng, % và _ không khớp mọi nhân viên", async () => {
+    await insertEmployee("TST-TK-An", "0900000101", "tk-an@gmail.com");
+    assert.deepEqual(await searchEmployees({ keyword: "KHONG-CO-NV-NAY" }), []);
+    assert.deepEqual(await searchEmployees({ keyword: "TST-TK-%" }), []);
+    assert.deepEqual(await searchEmployees({ keyword: "TST_TK" }), []);
   });
 });

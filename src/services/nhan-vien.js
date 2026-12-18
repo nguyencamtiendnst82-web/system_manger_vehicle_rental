@@ -1,6 +1,7 @@
 // services/nhan-vien.js - Quản lý nhân viên
 // Người phụ trách: Phommaket Hatsady
-// Chức năng: addEmployee, updateEmployee, deleteEmployee
+// Chức năng: addEmployee, deleteEmployee, searchEmployees
+// (Nhân viên tự cập nhật thông tin cá nhân thuộc module Phân quyền, nên module Quản lý không có chức năng sửa.)
 import { query, execute, transaction } from "../db.js";
 
 const PHONE_REGEX = /^0\d{9}$/;
@@ -40,25 +41,18 @@ export async function addEmployee({ hoTen, SDT, email }) {
   return rows[0];
 }
 
-// Sửa thông tin nhân viên (họ tên, SĐT, email)
-// Chức năng: sửa nhân viên | Dùng khi: đổi số điện thoại, email, họ tên.
-export async function updateEmployee(maNV, data = {}) {
-  const changes = validateEmployeeFields({ hoTen: data.hoTen, SDT: data.SDT, email: data.email });
-  if (Object.keys(changes).length === 0) throw new Error("Không có thông tin cần sửa");
-  const rows = await query("SELECT maNV, hoTen, SDT, email FROM nhan_vien WHERE maNV = ?", [maNV]);
-  const employee = rows[0];
-  if (!employee) throw new Error("Không tìm thấy nhân viên");
-
-  const nextHoTen = changes.hoTen !== undefined ? changes.hoTen : employee.hoTen;
-  const nextSDT = changes.SDT !== undefined ? changes.SDT : employee.SDT;
-  const nextEmail = changes.email !== undefined ? changes.email : employee.email;
-
-  await execute(
-    "UPDATE nhan_vien SET hoTen = ?, SDT = ?, email = ? WHERE maNV = ?",
-    [nextHoTen, nextSDT, nextEmail, maNV]
-  );
-  const updated = await query("SELECT maNV, hoTen, SDT, email FROM nhan_vien WHERE maNV = ?", [maNV]);
-  return updated[0];
+// Tìm nhân viên theo từ khóa trong họ tên, số điện thoại hoặc email; không có từ khóa thì trả về tất cả
+// Chức năng: tra cứu nhân viên | Dùng khi: tìm nhanh một nhân viên trong danh sách.
+export async function searchEmployees({ keyword } = {}) {
+  let sql = "SELECT maNV, hoTen, SDT, email FROM nhan_vien";
+  const params = [];
+  if (keyword !== undefined && keyword !== null && String(keyword).trim() !== "") {
+    // Escape % _ \ để người dùng gõ ký tự đặc biệt vẫn được hiểu là chữ thường
+    const kw = String(keyword).trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+    sql += " WHERE (hoTen LIKE ? OR SDT LIKE ? OR email LIKE ?)";
+    params.push(`%${kw}%`, `%${kw}%`, `%${kw}%`);
+  }
+  return query(`${sql} ORDER BY maNV`, params);
 }
 
 // Xóa nhân viên: không xóa nếu đã có hợp đồng

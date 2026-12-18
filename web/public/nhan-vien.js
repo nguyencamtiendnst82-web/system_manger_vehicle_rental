@@ -17,14 +17,9 @@
 
   const form = root.querySelector("#nv-form");
   const search = root.querySelector("#nv-search");
-  let all = [];
+  let timer;
 
-  // Bỏ dấu và chữ hoa để tìm "binh" ra "Bình"
-  const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
-
-  function render() {
-    const kw = norm(search.value.trim());
-    const rows = kw ? all.filter((r) => norm(`${r.hoTen} ${r.SDT} ${r.email}`).includes(kw)) : all;
+  function render(rows) {
     App.renderTable(root.querySelector("#nv-table"), rows, [
       { label: "Mã", get: (r) => r.maNV },
       { label: "Họ tên", get: (r) => r.hoTen },
@@ -41,9 +36,10 @@
     ]);
   }
 
+  // Tìm trên máy chủ bằng hàm searchEmployees (không có từ khóa thì lấy tất cả)
   async function loadList() {
-    all = await App.api("GET", "/api/nhan-vien");
-    render();
+    const q = new URLSearchParams({ keyword: search.value });
+    render(await App.api("GET", `/api/nhan-vien?${q}`));
   }
 
   form.addEventListener("submit", (e) => {
@@ -54,7 +50,10 @@
       await loadList();
     }, "Đã thêm nhân viên");
   });
-  search.addEventListener("input", render);
+  search.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => App.run(loadList), 250);
+  });
 
   App.register("nhan-vien", { load: loadList });
 })();
