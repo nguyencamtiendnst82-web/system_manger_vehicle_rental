@@ -8,11 +8,12 @@ Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ ph
 - Quản lý xe (thêm, sửa, đổi trạng thái, xóa an toàn, tìm kiếm xe).
 - Quản lý loại xe (thêm, sửa, xóa).
 - Quản lý bảo trì xe (lập lịch, bắt đầu, hoàn thành phiếu bảo trì).
-- Quản lý nhân viên (thêm, sửa, xóa).
+- Quản lý nhân viên (thêm, xóa, tìm kiếm).
 - Thống kê xe và chi phí bảo trì.
+- Giao diện web cho các chức năng trên (xe, loại xe, bảo trì, nhân viên, thống kê).
 
 **Ngoài phạm vi:**
-- Phân quyền và đăng nhập.
+- - Phân quyền và đăng nhập (kể cả việc nhân viên tự cập nhật thông tin cá nhân).
 - Đặt hàng / tạo hợp đồng thuê xe.
 - Thanh toán và hoàn tiền.
 - Tìm kiếm xe trống theo ngày thuê dành cho khách hàng.
@@ -24,7 +25,9 @@ Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ ph
 - **Ngôn ngữ & Runtime:** Node.js ES Modules (`>= 22.18.0`).
 - **Cơ sở dữ liệu:** MySQL 8 với thư viện `mysql2/promise` và SQL thuần tham số hóa.
 - **Cấu hình môi trường:** `dotenv`.
+- **Giao diện web:** Express (`web/`).
 - **Kiểm thử:** Jest (unit test mock `src/db.js`) và `node --test` (integration test trên MySQL thật).
+- **Giao diện web:** Express 4, HTML, CSS và JavaScript thuần (thư mục `web/`).
 
 ## Cấu trúc thư mục
 
@@ -43,7 +46,7 @@ system_manger_vehicle_rental/
 │   ├── jest.json                # Cấu hình xuất báo cáo Jest
 │   ├── RELEASE_NOTES.md         # Ghi chú phiên bản
 │   └── test-cases.md            # Danh sách kịch bản kiểm thử
-└── src/
+├── src/
     ├── db.js                    # Pool mysql2/promise, query, execute, transaction, closePool
     ├── chucnang.js              # Gom export các hàm nghiệp vụ từ src/services
     ├── demo.js                  # Kịch bản chạy thử CRUD và thống kê
@@ -62,7 +65,7 @@ system_manger_vehicle_rental/
     │   ├── tim-kiem-xe.js       # Tìm kiếm xe theo biển số, màu, loại xe, trạng thái
     │   ├── loai-xe.js           # Thêm, sửa, xóa loại xe
     │   ├── bao-tri.js           # Lập lịch, bắt đầu và hoàn thành bảo trì
-    │   ├── nhan-vien.js         # Thêm, sửa, xóa nhân viên
+    │   ├── nhan-vien.js         # Thêm, xóa, tìm kiếm nhân viên
     │   └── thong-ke.js          # Thống kê trạng thái xe, bảo trì và lượt thuê
     └── tests/
         ├── helpers/db.js        # Hàm dựng và dọn dữ liệu cho test tích hợp
@@ -83,6 +86,10 @@ system_manger_vehicle_rental/
             ├── trang-thai-xe.integration.js
             ├── xe-them-sua.integration.js
             └── xoa-xe.integration.js
+└── web/
+    ├── server.js                # Máy chủ Express (npm run web, cổng 3000)
+    ├── routes/                  # API routes (/api/xe, loai-xe, bao-tri, nhan-vien, thong-ke)
+    └── public/                  # Giao diện web quản trị (5 tab)
 ```
 
 ## Cơ sở dữ liệu
@@ -220,6 +227,11 @@ npm run db:check
 ```cmd
 npm run demo
 ```
+9. Chạy giao diện web.
+```cmd
+npm run web
+```
+Mở trình duyệt tại http://localhost:3000 (có thể đổi cổng bằng biến môi trường `PORT`).
 
 ## Chức năng
 
@@ -243,14 +255,25 @@ npm run demo
 
 **Nhân viên (`src/services/nhan-vien.js`):**
 - `addEmployee({ hoTen, SDT, email })`: thêm nhân viên mới, kiểm tra họ tên, định dạng số điện thoại (`0xxxxxxxxx`) và email.
-- `updateEmployee(maNV, data)`: cập nhật thông tin nhân viên kèm kiểm tra hợp lệ các trường thay đổi.
 - `deleteEmployee(maNV)`: xóa nhân viên khi nhân viên chưa có hợp đồng nào.
+- `searchEmployees({ keyword })`: tìm nhân viên theo họ tên, số điện thoại hoặc email; không có từ khóa thì trả về tất cả.
 
 **Thống kê (`src/services/thong-ke.js`):**
 - `countVehiclesByStatus()`: thống kê số lượng xe theo đủ 4 trạng thái.
 - `getMaintenanceCostByVehicle()`: tổng hợp số lần và tổng chi phí bảo trì theo từng xe.
 - `getMaintenanceCostByMonth(year)`: thống kê số lần và chi phí bảo trì theo từng tháng trong năm theo `ngayBatDau`.
 - `getMostRentedVehicles(top)`: xếp hạng các xe được thuê nhiều nhất (không tính hợp đồng `DA_HUY`).
+
+## Giao diện web
+
+Chạy bằng `npm run web`, mở http://localhost:3000. Giao diện gồm 5 tab:
+- **Xe:** tìm kiếm theo biển số, màu, loại xe, trạng thái; thêm, sửa, xóa xe; ngừng hoạt động hoặc cho hoạt động lại.
+- **Loại xe:** thêm, sửa, xóa loại xe.
+- **Bảo trì:** lập lịch, bắt đầu và hoàn thành bảo trì.
+- **Nhân viên:** thêm, xóa, tìm kiếm nhân viên.
+- **Thống kê:** số xe theo trạng thái, chi phí bảo trì theo xe và theo tháng, xe được thuê nhiều nhất.
+
+Mỗi API trong `web/routes/` chỉ gọi lại hàm nghiệp vụ trong `src/chucnang.js` hoặc tầng CRUD.
 
 ## Sơ đồ trạng thái xe & quy tắc nghiệp vụ
 
