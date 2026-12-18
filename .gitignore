@@ -12,3 +12,4 @@ generated/
 .vscode/
 coverage/
 *.code-workspace
+.xlsx
