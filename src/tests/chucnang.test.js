@@ -330,7 +330,7 @@ describe('Unit Test - chucnang.js gom du ham cua module Quan ly', () => {
             ...cacHamKhac,
         };
         for (const ten of [
-            'addEmployee', 'updateEmployee', 'deleteEmployee',
+            'addEmployee', 'deleteEmployee', 'searchEmployees',
             'addVehicleType', 'updateVehicleType', 'deleteVehicleType',
         ]) {
             expect(typeof tatCa[ten]).toBe('function');
