@@ -13,7 +13,7 @@ Hệ thống quản lý cho thuê xe (đồ án cuối kỳ môn Công nghệ ph
 - Giao diện web cho các chức năng trên (xe, loại xe, bảo trì, nhân viên, thống kê).
 
 **Ngoài phạm vi:**
-- - Phân quyền và đăng nhập (kể cả việc nhân viên tự cập nhật thông tin cá nhân).
+- Phân quyền và đăng nhập (kể cả việc nhân viên tự cập nhật thông tin cá nhân).
 - Đặt hàng / tạo hợp đồng thuê xe.
 - Thanh toán và hoàn tiền.
 - Tìm kiếm xe trống theo ngày thuê dành cho khách hàng.
