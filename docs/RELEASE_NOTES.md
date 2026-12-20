@@ -1,103 +1,109 @@
-# RELEASE NOTES – Module Quản lý (VR2) – Hệ thống quản lý cho thuê xe
+# RELEASE NOTES – Hệ thống quản lý cho thuê xe
 
-**Phiên bản:** 1.0
-**Môn học:** Công nghệ phần mềm – Bài cuối kỳ: Xây dựng mô-đun thương mại điện tử
-**Giảng viên hướng dẫn:** Vũ Thị Trà
-**Nhóm:** Nhóm 05 – Project 2: Vehicle rental – Module 2: Quản lý
+**Phiên bản:** 1.0.0 (20/12/2026)  
+**Môn học:** Công nghệ phần mềm – Trường ĐH Sư phạm, ĐH Đà Nẵng – GVHD: Vũ Thị Trà  
+**Nhóm:** Nhóm 05 – Dự án 2 "Vehicle Rental", mô-đun 2 "Quản lý" (VR2)  
+**Mã nguồn (GitHub):** https://github.com/nguyencamtiendnst82-web/system_manger_vehicle_rental
 
 ---
 
-## 1. Thông tin nhóm: ai làm gì, % đóng góp
+## 1. Thông tin nhóm và đóng góp
 
-| # | Thành viên | Phần phụ trách | Nhánh / Pull Request | % đóng góp |
+| STT | Họ và tên | Vai trò | Phần việc chính | % đóng góp |
 |---|---|---|---|---|
-| 1 | Phạm Thị Phương Linh (trưởng nhóm) | Khung project, schema, seed; Loại xe (mẫu); thống kê xe; review PR; tổng hợp tài liệu | `feature/loai-xe-thong-ke` – PR #… | …% |
-| 2 | Nguyễn Thị Cẩm Tiên | Quản lý bảo trì (bắt đầu, hoàn thành, lập lịch); xóa xe an toàn | `feature/bao-tri` – PR #… | …% |
-| 3 | Siu Yang Ly | Nhập xe; sửa, xem danh sách và chi tiết xe | `feature/nhap-xe` – PR #… | …% |
-| 4 | Ngô Nguyên Ngọc | Cập nhật trạng thái xe | `feature/trang-thai-xe` – PR #… | …% |
-| 5 | Phommaket Hatsady | Quản lý nhân viên | `feature/nhan-vien` – PR #… | …% |
+| 1 | Phạm Thị Phương Linh | Trưởng nhóm | Thống kê (service, test, tab web) | 20% |
+| 2 | Nguyễn Thị Cẩm Tiên | Thành viên | Quản lý bảo trì (lập lịch, bắt đầu, hoàn thành; service, test, tab web), tài liệu | 20% |
+| 3 | Siu Yang Ly | Thành viên | Quản lý xe (thêm, sửa, đổi trạng thái, xóa; tab web) | 20% |
+| 4 | Ngô Nguyên Ngọc | Thành viên | Quản lý loại xe (service, test, tab web) | 20% |
+| 5 | Phommaket Hatsady | Thành viên | Quản lý nhân viên (thêm, xóa, tìm kiếm; tab web) | 20% |
 | | **Tổng** | | | **100%** |
 
-Ghi chú: cột % đóng góp được điền vào cuối kỳ dựa trên khối lượng thực tế (số commit, số hàm, số test case, tài liệu đã viết). Lịch sử commit và các Pull Request trên GitHub là căn cứ.
+---
 
-Tệp phụ trách (mỗi người một file để lịch sử commit thể hiện rõ phần của từng người):
+## 2. Chức năng của phiên bản
 
-| Thành viên | Code (`src/services/`) | Test (`src/tests/integration/`) |
-|---|---|---|
-| Phạm Thị Phương Linh | `shared.js`, `loai-xe.js`, `thong-ke.js` | `loai-xe`, `thong-ke` (và `tests/helpers/db.js`) |
-| Nguyễn Thị Cẩm Tiên | `bao-tri.js`, `xoa-xe.js` | `bao-tri`, `xoa-xe` |
-| Siu Yang Ly | `xe-them-sua.js` | `xe-them-sua` |
-| Ngô Nguyên Ngọc | `trang-thai-xe.js` | `trang-thai-xe` |
-| Phommaket Hatsady | `nhan-vien.js` | `nhan-vien` |
+- **Quản lý xe:** thêm, sửa thông tin, đổi trạng thái (`SAN_SANG` ↔ `NGUNG_HOAT_DONG`), xóa an toàn, tìm kiếm theo biển số/màu/loại xe/trạng thái.
+- **Quản lý loại xe:** thêm, sửa, xóa (không cho xóa loại xe còn xe).
+- **Quản lý bảo trì:** lập lịch (`CHO_BAO_TRI`), bắt đầu (`DANG_BAO_TRI`), hoàn thành (`DA_HOAN_THANH`, ghi chi phí và trả xe về `SAN_SANG` nếu không còn phiếu đang bảo trì).
+- **Quản lý nhân viên:** thêm, xóa (không cho xóa nhân viên đã có hợp đồng), tìm kiếm theo họ tên, SĐT, email.
+- **Thống kê:** số lượng xe theo đủ 4 trạng thái, chi phí bảo trì theo xe và theo tháng, xếp hạng xe được thuê nhiều nhất (không tính hợp đồng `DA_HUY`).
+- **Giao diện web:** 5 tab (Xe, Loại xe, Bảo trì, Nhân viên, Thống kê) chạy bằng Express, mỗi API gọi lại đúng các hàm nghiệp vụ trong `src/chucnang.js` hoặc tầng CRUD.
+- **Quy tắc chính:** chỉ xe ở trạng thái `SAN_SANG` mới được cho thuê; `DANG_BAO_TRI` chỉ chuyển qua các hàm bảo trì; các thao tác đổi trạng thái xe và bảo trì chạy trong transaction có khóa dòng (`SELECT ... FOR UPDATE`).
 
-## 2. Phạm vi module
+---
 
-**Đã thực hiện (Quản lý):**
-- Quản lý loại xe.
-- Nhập xe, sửa thông tin, xem danh sách và chi tiết xe.
-- Cập nhật trạng thái xe (`SAN_SANG`, `NGUNG_HOAT_DONG`; `DANG_BAO_TRI` qua bảo trì).
-- Quản lý bảo trì xe, xóa xe an toàn.
-- Quản lý nhân viên.
-- Thống kê xe: số xe theo trạng thái, chi phí bảo trì, xe được thuê nhiều.
+## 3. Kết quả kiểm thử
 
-**Quy tắc chính:** chỉ xe ở trạng thái `SAN_SANG` mới được cho thuê.
+| Loại kiểm thử | Kết quả |
+|---|---|
+| Unit Test (Jest, mock `src/db.js`) | 84/84 đạt (8 test suite) |
+| Kiểm thử tích hợp (MySQL thật, `node --test`) | 76/76 đạt (19 suite) |
+| Độ bao phủ (`src/services`, `src/crud`) | Statements: 97.5% / Branches: 86.66% / Functions: 100% / Lines: 98.61% |
 
-**Thuộc nhóm khác (không làm trong module này):** phân quyền, đặt hàng / hợp đồng, thanh toán, tìm kiếm, giao hàng / trả xe, chăm sóc khách hàng.
+---
 
-**Cơ sở dữ liệu:** 8 bảng – `loai_xe`, `xe`, `nhan_vien`, `khach_hang`, `hop_dong`, `thanh_toan`, `bao_tri`, `tinh_trang_tra_xe`.
+## 4. Hướng dẫn cài đặt và chạy Source Code
 
-## 3. Nội dung gói nộp
+**Yêu cầu:** Node.js `>= 22.18.0`, MySQL 8 đang chạy, Git.
 
-| Hạng mục | Vị trí | Trạng thái |
-|---|---|---|
-| 1. Requirement & Design | `docs/` (user story, tiêu chí chấp nhận, ERD, DB script, sơ đồ trạng thái xe) | ☐ |
-| 2. Source Code | Repo GitHub, thư mục `src/` và `prisma/` | ☐ |
-| 3. Unit Test | `src/tests/` (chạy bằng `npm test`) | ☐ |
-| 4. Release Notes | `docs/RELEASE_NOTES.md` (tài liệu này) | ☐ |
-
-## 4. Hướng dẫn chạy Source Code
-
-**Yêu cầu:** Node.js 20 trở lên, MySQL 8.0.16 trở lên, Git.
-
-1. Lấy code:
-   ```bash
+1. Clone mã nguồn và cài thư viện:
+   ```cmd
    git clone https://github.com/nguyencamtiendnst82-web/system_manger_vehicle_rental.git
    cd system_manger_vehicle_rental
    npm install
    ```
-2. Cấu hình: sao chép `.env.example` thành `.env`, điền chuỗi kết nối MySQL (database `manager_vehicle_rent`).
-3. Tạo cơ sở dữ liệu và nạp dữ liệu mẫu (lệnh seed xóa dữ liệu cũ, chỉ dùng trên database học tập):
-   ```bash
-   npx prisma migrate dev
-   npx prisma generate
-   npx prisma db seed
+
+2. Tạo tệp `.env` từ `.env.example` và cấu hình biến `DATABASE_URL` theo MySQL trên máy (tài khoản, mật khẩu, cổng):
+   ```cmd
+   copy .env.example .env
    ```
-4. Chạy thử các chức năng: `node src/demo.js`
-5. Chạy test:
-   - `npm test`: test mock (Jest), không cần database (không dùng `npx jest` vì dự án dùng ES Module).
-   - `npm run test:integration`: test tích hợp trên MySQL thật (cần đã seed).
-6. (Tùy chọn) Báo cáo độ phủ cho test mock: `npm test -- --coverage`
+   Ví dụ:
+   ```env
+   DATABASE_URL="mysql://root:mat_khau@localhost:3306/manager_vehicle_rent"
+   ```
 
-## 5. Chức năng và quy tắc nghiệp vụ
+3. Khởi tạo cơ sở dữ liệu, nạp dữ liệu mẫu và kiểm tra kết nối:
+   ```cmd
+   npm run db:init
+   npm run seed
+   npm run db:check
+   ```
 
-| Chức năng | Hàm | Quy tắc chính |
-|---|---|---|
-| Nhập xe | `addVehicle` | Biển số duy nhất, số chỗ > 0, km ≥ 0, loại xe tồn tại, trạng thái ban đầu `SAN_SANG` |
-| Đổi trạng thái xe | `changeVehicleStatus` | Chỉ `SAN_SANG` ↔ `NGUNG_HOAT_DONG`; xe đang thuê hoặc đang bảo trì không đổi được |
-| Bảo trì | `startMaintenance`, `completeMaintenance` | Xe không đang thuê; xe → `DANG_BAO_TRI`; hoàn thành thì xe → `SAN_SANG` |
-| Thống kê xe | `countVehiclesByStatus`, `getMaintenanceCostByVehicle`, `getMostRentedVehicles` | Chỉ đọc dữ liệu |
+4. Chạy demo CLI hoặc giao diện web:
+   ```cmd
+   npm run demo
+   npm run web
+   ```
+   Mở trình duyệt tại `http://localhost:3000` (có thể đổi cổng bằng biến môi trường `PORT`).
 
-Các thao tác ghi dùng transaction và khóa dòng (`SELECT ... FOR UPDATE`) để tránh xung đột khi nhiều người cùng thao tác trên một xe.
+5. Chạy kiểm thử:
+   ```cmd
+   npm test
+   npm run test:integration
+   npm run test:coverage
+   ```
 
-## 6. Kiểm thử
+**Lưu ý:**
+- `npm test` (Unit Test) mock `src/db.js` nên không cần MySQL.
+- `npm run test:integration` chạy trên MySQL thật nên yêu cầu đã bật MySQL, chạy `npm run db:init` và `npm run seed`.
+- `npm run seed` sẽ xóa dữ liệu cũ trong 8 bảng rồi nạp lại dữ liệu mẫu, chỉ dùng trên cơ sở dữ liệu học tập.
+- Không commit/nộp tệp `.env` lên GitHub.
 
-- Unit test (`src/tests/*.test.js`): Jest, ES Module, mock Prisma, chạy bằng `npm test`.
-- Test tích hợp (`src/tests/integration/*.integration.js`): `node:test` của Node, chạy trên MySQL thật bằng `npm run test:integration`, dùng **query thuần (raw SQL)** để dựng và kiểm tra dữ liệu.
-- Mỗi chức năng có tối thiểu 5 test case; mã test (ví dụ `XE01`, `ST03`) đối chiếu với tiêu chí chấp nhận trong tài liệu Requirement & Design.
-- Kết quả lần chạy gần nhất: … test pass / … test (điền sau khi chạy lần cuối).
+---
 
-## 7. Hạn chế đã biết
+## 5. Tài liệu trong gói sản phẩm
 
-- Chưa có đăng nhập và phân quyền (thuộc module Phân quyền); vai trò nhân viên / quản trị viên chưa được kiểm tra trong module này.
-- Chưa có giao diện người dùng; các chức năng chạy qua hàm, script demo và test.
-- Việc chuyển xe sang `DANG_THUE` và đưa xe trở lại sau khi trả do module Đặt hàng / Giao hàng đảm nhiệm.
+1. **Requirement & Design:** `Nhom5_VR2_RequirementDesign_QuanLy.docx`
+2. **Source Code:** kho GitHub ở trên (`database/`, `src/`, `web/`)
+3. **Unit Test & Báo cáo kiểm thử:** `src/tests/` và `Nhom5_VR2_BaoCao_KiemThu_QuanLy.docx`
+4. **Release Notes:** `docs/RELEASE_NOTES.md` (tệp này)
+
+---
+
+## 6. Phạm vi ngoài mô-đun & hạn chế đã biết
+
+- **Ngoài phạm vi (thuộc mô-đun của nhóm khác):** phân quyền và đăng nhập (kể cả việc nhân viên tự cập nhật thông tin cá nhân), đặt hàng / lập hợp đồng thuê, thanh toán và hoàn tiền, tìm xe trống theo ngày thuê cho khách hàng, giao nhận xe, chăm sóc khách hàng.
+- **Hạn chế đã biết:**
+  - Chưa có đăng nhập/phân quyền nên các hàm và API chưa kiểm tra vai trò người gọi.
+  - Trạng thái `DANG_THUE` do mô-đun Đặt hàng / Giao hàng cập nhật, không đặt thủ công trong mô-đun Quản lý.
+  - Hiện mới có kiểm thử tự động cho `src/services/` và `src/crud/`, chưa có kiểm thử tự động cho tầng giao diện và API trong `web/`.
