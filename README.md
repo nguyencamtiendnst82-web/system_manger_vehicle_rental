@@ -42,49 +42,49 @@ system_manger_vehicle_rental/
 │   ├── check.js                 # Kiểm tra kết nối MySQL và đọc thử bảng bao_tri
 │   └── seed.js                  # Nạp dữ liệu mẫu cho 8 bảng
 ├── docs/
-│   ├── jest.json                # Cấu hình xuất báo cáo Jest
 │   ├── RELEASE_NOTES.md         # Ghi chú phiên bản
-│   └── test-cases.md            # Danh sách kịch bản kiểm thử
+│   ├── Nhom5_VR2_RequirementDesign_QuanLy.docx  # Tài liệu yêu cầu và thiết kế
+│   └── Nhom5_VR2_BaoCao_KiemThu_QuanLy.docx     # Báo cáo kiểm thử
 ├── src/
-    ├── db.js                    # Pool mysql2/promise, query, execute, transaction, closePool
-    ├── chucnang.js              # Gom export các hàm nghiệp vụ từ src/services
-    ├── demo.js                  # Kịch bản chạy thử CRUD và thống kê
-    ├── crud/                    # Tầng CRUD thô cho từng bảng
-    │   ├── index.js             # Gom export loaiXe, xe, nhanVien, khachHang, baoTri
-    │   ├── baoTri.js            # CRUD bảng bao_tri
-    │   ├── khachHang.js         # CRUD bảng khach_hang
-    │   ├── loaiXe.js            # CRUD bảng loai_xe
-    │   ├── nhanVien.js          # CRUD bảng nhan_vien
-    │   └── xe.js                # CRUD bảng xe
-    ├── services/                # Tầng xử lý nghiệp vụ theo chức năng
-    │   ├── shared.js            # Hằng số VEHICLE_STATUSES, getVehicleOrThrow, lockVehicle
-    │   ├── xe-them-sua.js       # Thêm và sửa thông tin xe
-    │   ├── trang-thai-xe.js     # Đổi trạng thái xe thủ công
-    │   ├── xoa-xe.js            # Xóa xe an toàn
-    │   ├── tim-kiem-xe.js       # Tìm kiếm xe theo biển số, màu, loại xe, trạng thái
-    │   ├── loai-xe.js           # Thêm, sửa, xóa loại xe
-    │   ├── bao-tri.js           # Lập lịch, bắt đầu và hoàn thành bảo trì
-    │   ├── nhan-vien.js         # Thêm, xóa, tìm kiếm nhân viên
-    │   └── thong-ke.js          # Thống kê trạng thái xe, bảo trì và lượt thuê
-    └── tests/
-        ├── helpers/db.js        # Hàm dựng và dọn dữ liệu cho test tích hợp
-        ├── chucnang.test.js     # Unit test src/chucnang.js
-        ├── crud.test.js         # Unit test src/crud/*
-        ├── loai-xe.test.js      # Unit test src/services/loai-xe.js
-        ├── nhan-vien.test.js    # Unit test src/services/nhan-vien.js
-        ├── thong-ke.test.js     # Unit test src/services/thong-ke.js
-        ├── trang-thai-xe.test.js # Unit test src/services/trang-thai-xe.js
-        ├── xe-them-sua.test.js  # Unit test src/services/xe-them-sua.js
-        ├── tim-kiem-xe.test.js  # Unit test src/services/tim-kiem-xe.js
-        └── integration/         # Test tích hợp chạy trên MySQL thật
-            ├── bao-tri.integration.js
-            ├── loai-xe.integration.js
-            ├── nhan-vien.integration.js
-            ├── thong-ke.integration.js
-            ├── tim-kiem-xe.integration.js
-            ├── trang-thai-xe.integration.js
-            ├── xe-them-sua.integration.js
-            └── xoa-xe.integration.js
+│   ├── db.js                    # Pool mysql2/promise, query, execute, transaction, closePool
+│   ├── chucnang.js              # Gom export các hàm nghiệp vụ từ src/services
+│   ├── demo.js                  # Kịch bản chạy thử CRUD và thống kê
+│   ├── crud/                    # Tầng CRUD thô cho từng bảng
+│   │   ├── index.js             # Gom export loaiXe, xe, nhanVien, khachHang, baoTri
+│   │   ├── baoTri.js            # CRUD bảng bao_tri
+│   │   ├── khachHang.js         # CRUD bảng khach_hang
+│   │   ├── loaiXe.js            # CRUD bảng loai_xe
+│   │   ├── nhanVien.js          # CRUD bảng nhan_vien
+│   │   └── xe.js                # CRUD bảng xe
+│   ├── services/                # Tầng xử lý nghiệp vụ theo chức năng
+│   │   ├── shared.js            # Hằng số VEHICLE_STATUSES, getVehicleOrThrow, lockVehicle
+│   │   ├── xe-them-sua.js       # Thêm và sửa thông tin xe
+│   │   ├── trang-thai-xe.js     # Đổi trạng thái xe thủ công
+│   │   ├── xoa-xe.js            # Xóa xe an toàn
+│   │   ├── tim-kiem-xe.js       # Tìm kiếm xe theo biển số, màu, loại xe, trạng thái
+│   │   ├── loai-xe.js           # Thêm, sửa, xóa loại xe
+│   │   ├── bao-tri.js           # Lập lịch, bắt đầu và hoàn thành bảo trì
+│   │   ├── nhan-vien.js         # Thêm, xóa, tìm kiếm nhân viên
+│   │   └── thong-ke.js          # Thống kê trạng thái xe, bảo trì và lượt thuê
+│   └── tests/
+│       ├── helpers/db.js        # Hàm dựng và dọn dữ liệu cho test tích hợp
+│       ├── chucnang.test.js     # Unit test src/chucnang.js
+│       ├── crud.test.js         # Unit test src/crud/*
+│       ├── loai-xe.test.js      # Unit test src/services/loai-xe.js
+│       ├── nhan-vien.test.js    # Unit test src/services/nhan-vien.js
+│       ├── thong-ke.test.js     # Unit test src/services/thong-ke.js
+│       ├── trang-thai-xe.test.js # Unit test src/services/trang-thai-xe.js
+│       ├── xe-them-sua.test.js  # Unit test src/services/xe-them-sua.js
+│       ├── tim-kiem-xe.test.js  # Unit test src/services/tim-kiem-xe.js
+│       └── integration/         # Test tích hợp chạy trên MySQL thật
+│           ├── bao-tri.integration.js
+│           ├── loai-xe.integration.js
+│           ├── nhan-vien.integration.js
+│           ├── thong-ke.integration.js
+│           ├── tim-kiem-xe.integration.js
+│           ├── trang-thai-xe.integration.js
+│           ├── xe-them-sua.integration.js
+│           └── xoa-xe.integration.js
 └── web/
     ├── server.js                # Máy chủ Express (npm run web, cổng 3000)
     ├── routes/                  # API routes (/api/xe, loai-xe, bao-tri, nhan-vien, thong-ke)
@@ -190,7 +190,7 @@ node -v
 
 2. Clone mã nguồn về máy và di chuyển vào thư mục dự án.
 ```cmd
-git clone <url-repository>
+git clone https://github.com/nguyencamtiendnst82-web/system_manger_vehicle_rental.git
 cd system_manger_vehicle_rental
 ```
 
@@ -226,6 +226,7 @@ npm run db:check
 ```cmd
 npm run demo
 ```
+
 9. Chạy giao diện web.
 ```cmd
 npm run web

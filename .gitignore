@@ -12,4 +12,5 @@ generated/
 .vscode/
 coverage/
 *.code-workspace
-.xlsx
+*.xlsx
+!docs/Nhom5_VR2_*.docx
